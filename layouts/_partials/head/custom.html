@@ -2,3 +2,16 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.20/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.20/700.css">
+
+{{/* ===== 视觉风格引导：首屏绘制前同步写入 <html data-style>，避免风格闪烁 ===== */}}
+{{/* 取值：pixel（谷歌 Pixel/Material 风，从未选过的新访客默认）| glass（苹果 Liquid Glass 风）| default（主题原样，显式选择后记住） */}}
+<script>
+    (function () {
+        try {
+            var s = localStorage.getItem('colorStyle');
+            if (s === 'glass' || s === 'pixel') { document.documentElement.dataset.style = s; }
+            else if (s === null) { document.documentElement.dataset.style = 'pixel'; }
+            /* s === 'default'：显式选过「默认」，保持主题原样 */
+        } catch (e) { document.documentElement.dataset.style = 'pixel'; }
+    })();
+</script>

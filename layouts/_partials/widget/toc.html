@@ -1,0 +1,20 @@
+{{ if (.Context.Scratch.Get "TOCEnabled") }}
+    <section class="widget archives toc-slider-widget">
+        <div class="widget-icon">
+            {{ partial "helper/icon" "hash" }}
+        </div>
+        <h2 class="widget-title section-title">{{ T "article.tableOfContents" }}</h2>
+
+        {{/* 目录文字列表保持原样；.toc-marker 是覆盖在当前小节文字上的矩形滑块：
+             随滚动停在当前条目行上，按住可上下拖拽快速跳转，松手吸附并平滑滚动。
+             机制见 AGENTS.md 第 10 节，样式见 custom.scss 第 39 节 */}}
+        <div class="widget--toc">
+            <nav class="toc-nav" id="TableOfContents">
+                <div class="toc-marker" id="toc-marker" role="slider" tabindex="0"
+                     aria-label="目录滑块：拖拽或方向键跳转小节" aria-orientation="vertical"
+                     aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"></div>
+                {{ partial "article/components/toc" .Context | safeHTML }}
+            </nav>
+        </div>
+    </section>
+{{ end }}

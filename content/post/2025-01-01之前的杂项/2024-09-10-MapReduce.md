@@ -3,6 +3,7 @@ title: OB的MapReduce
 date: 2024-09-10
 categories: [powerjob]
 tags: [powerjob,MapReduce]
+description: "直接返回当前服务器注册在 HashMap 中的所有其他 server"
 ---
 
 ## server的actor（2024-08-21）

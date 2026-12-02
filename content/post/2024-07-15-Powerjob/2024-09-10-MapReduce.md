@@ -3,6 +3,7 @@ title: MapReduce
 categories: [powerjob]
 date: 2024-07-15
 tags: [powerjob]
+description: "直接返回当前服务器注册在hashmap中的所有其他server服务器"
 ---
 
 ## server的actor（2024-08-21）

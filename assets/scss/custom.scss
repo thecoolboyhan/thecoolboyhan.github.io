@@ -252,42 +252,84 @@ html {
     }
 }
 
-/* ========== 5.1 点击图片放大（灯箱） ========== */
+/* ========== 5.1 点击图片放大（灯箱 v2：缩放 / 平移 / 手势 / 动画） ========== */
 /* 灯箱本身固定在深色遮罩上，颜色不随主题切换，故不引用主题变量 */
 .article-content img {
     cursor: zoom-in;
 }
 
 .lightbox {
+    --lb-ease: cubic-bezier(0.22, 0.61, 0.21, 0.99);
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6rem 6rem 8rem;
     font-size: 1.6rem;
+    opacity: 0;
+    transition: opacity 0.22s ease;
 
     &[hidden] {
         display: none;
     }
 
+    &.open {
+        opacity: 1;
+
+        .lightbox-image {
+            scale: 1;
+        }
+
+        .lightbox-hint {
+            animation: lb-hint 6s ease forwards;
+        }
+    }
+
     .lightbox-backdrop {
         position: absolute;
         inset: 0;
-        background: rgba(0, 0, 0, 0.92);
+        background: rgba(0, 0, 0, 0.88);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+    }
+
+    .lightbox-stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6rem 7rem 10rem;
+        overflow: hidden;
     }
 
     .lightbox-image {
-        position: relative;
-        display: block;
         max-width: 100%;
-        max-height: 80vh;
-        margin: 0;
+        max-height: 100%;
         border-radius: 4px;
-        box-shadow: 0 1.2rem 4.8rem rgba(0, 0, 0, 0.5);
+        box-shadow: 0 1.2rem 4.8rem rgba(0, 0, 0, 0.55);
         object-fit: contain;
-        cursor: default;
+        transform-origin: center center;
+        touch-action: none;
+        user-select: none;
+        cursor: zoom-in;
+        scale: 0.94;
+        transition: transform 0.32s var(--lb-ease), scale 0.32s var(--lb-ease);
+
+        &:not(.animate) {
+            transition: none;
+        }
+
+        /* 翻页切换的轻淡入 */
+        &.swap {
+            animation: lb-swap 0.3s var(--lb-ease);
+        }
+    }
+
+    &.is-zoomed .lightbox-image {
+        cursor: grab;
+    }
+
+    .lightbox-image.dragging {
+        cursor: grabbing !important;
     }
 
     button {
@@ -304,7 +346,7 @@ html {
         background: rgba(255, 255, 255, 0.12);
         color: #fff;
         cursor: pointer;
-        transition: background 0.2s ease;
+        transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 
         svg {
             width: 2rem;
@@ -334,6 +376,38 @@ html {
         transform: translateY(-50%);
     }
 
+    /* 底部缩放工具栏：胶囊容器 */
+    .lightbox-toolbar {
+        position: absolute;
+        left: 50%;
+        bottom: 2.2rem;
+        transform: translateX(-50%);
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+    .lightbox-toolbar button {
+        position: static;
+        width: 4rem;
+        height: 4rem;
+    }
+
+    .lightbox-zoom-label {
+        width: auto !important;
+        min-width: 7.2rem;
+        padding: 0 1.2rem;
+        border-radius: 999px;
+        font-size: 1.4rem;
+        font-variant-numeric: tabular-nums;
+    }
+
     .lightbox-caption,
     .lightbox-counter {
         position: absolute;
@@ -345,8 +419,8 @@ html {
     .lightbox-caption {
         left: 0;
         right: 0;
-        bottom: 2rem;
-        padding: 0 6rem;
+        bottom: 7.6rem;
+        padding: 0 8rem;
         text-align: center;
     }
 
@@ -354,6 +428,34 @@ html {
         top: 2.8rem;
         left: 2rem;
     }
+
+    .lightbox-hint {
+        position: absolute;
+        top: 2.6rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1;
+        padding: 0.6rem 1.6rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 1.3rem;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+@keyframes lb-hint {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-0.6rem); }
+    8% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes lb-swap {
+    from { opacity: 0.15; scale: 0.985; }
+    to { opacity: 1; scale: 1; }
 }
 
 @media (hover: hover) {
@@ -364,16 +466,25 @@ html {
 
 @media (max-width: 767px) {
     .lightbox {
-        padding: 5rem 1rem 7rem;
-    }
-    .lightbox-caption {
-        padding: 0 1rem;
-    }
-    .lightbox-prev {
-        left: 0.4rem;
-    }
-    .lightbox-next {
-        right: 0.4rem;
+        .lightbox-stage {
+            padding: 5rem 1rem 11rem;
+        }
+        .lightbox-caption {
+            padding: 0 1rem;
+            bottom: 8.6rem;
+        }
+        .lightbox-prev {
+            left: 0.4rem;
+        }
+        .lightbox-next {
+            right: 0.4rem;
+        }
+        .lightbox-hint {
+            font-size: 1.2rem;
+            padding: 0.5rem 1.2rem;
+            top: auto;
+            bottom: 14.6rem;
+        }
     }
 }
 
@@ -704,16 +815,113 @@ html {
     z-index: 1002;
 }
 
-/* ========== 17. 阅读进度条（位于品牌条下方） ========== */
-.reading-progress-bar {
+/* ========== 17. 阅读进度条（轨道 + 渐变填充 + 引导光点 + 流光；随 33/34 节皮肤联动） ========== */
+.reading-progress-track {
     position: fixed;
     top: 3px;
     left: 0;
     z-index: 1001;
+    width: 100%;
     height: 3px;
-    width: 0;
-    background: var(--brand-gradient);
-    transition: width 0.1s ease-out;
+    background: rgba(128, 138, 170, 0.18);
+    opacity: 0; /* 页顶隐藏，滚动后淡入 */
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+
+    &.is-active {
+        opacity: 1;
+    }
+
+    .reading-progress-bar {
+        position: relative;
+        height: 100%;
+        width: 0;
+        border-radius: 0 999px 999px 0;
+        background: var(--brand-gradient);
+        transition: width 0.12s ease-out;
+    }
+
+    /* 引导光点：始终停在填充前沿 */
+    .reading-progress-bar::after {
+        content: "";
+        position: absolute;
+        right: -3px;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #fff;
+        transform: translateY(-50%) scale(0);
+        box-shadow: 0 0 10px 2px rgba(124, 92, 255, 0.65);
+        transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.21, 0.99);
+    }
+    &.is-active .reading-progress-bar::after {
+        transform: translateY(-50%) scale(1);
+    }
+
+    /* 流光：一道光带沿填充扫过（进行中才有，读完即停） */
+    .reading-progress-bar::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+        background-size: 200% 100%;
+        animation: rp-shine 1.9s linear infinite;
+    }
+
+    /* 读完：流光熄灭、光点脉冲 */
+    &.is-done .reading-progress-bar::before {
+        animation: none;
+        opacity: 0;
+    }
+    &.is-done .reading-progress-bar::after {
+        animation: rp-pulse 1.2s ease-in-out infinite;
+    }
+}
+
+@keyframes rp-shine {
+    from { background-position: 200% 0; }
+    to   { background-position: -60% 0; }
+}
+@keyframes rp-pulse {
+    0%, 100% { transform: translateY(-50%) scale(1); box-shadow: 0 0 8px 2px rgba(124, 92, 255, 0.55); }
+    50%      { transform: translateY(-50%) scale(1.5); box-shadow: 0 0 14px 4px rgba(124, 92, 255, 0.85); }
+}
+
+/* Pixel 皮肤：M3 扁平——纯色 accent、4px 轨道、无流光 */
+html[data-style="pixel"] .reading-progress-track {
+    height: 4px;
+    background: rgba(60, 64, 67, 0.14);
+
+    .reading-progress-bar {
+        background: var(--accent-color);
+
+        &::before {
+            animation: none;
+            opacity: 0;
+        }
+        &::after {
+            background: var(--accent-color);
+            box-shadow: 0 0 8px 1px rgba(26, 115, 232, 0.5);
+        }
+    }
+}
+html[data-style="pixel"][data-scheme="dark"] .reading-progress-track {
+    background: rgba(255, 255, 255, 0.1);
+    .reading-progress-bar::after { box-shadow: 0 0 8px 1px rgba(138, 180, 248, 0.5); }
+}
+
+/* 玻璃皮肤：轻雾轨道 + 更强辉光 */
+html[data-style="glass"] .reading-progress-track {
+    background: rgba(120, 130, 180, 0.16);
+
+    .reading-progress-bar::after {
+        box-shadow: 0 0 12px 3px rgba(255, 255, 255, 0.55), 0 0 18px 6px rgba(122, 92, 255, 0.45);
+    }
+}
+html[data-style="glass"][data-scheme="dark"] .reading-progress-track {
+    background: rgba(255, 255, 255, 0.07);
 }
 
 /* ========== 18. 不蒜子访问统计 ========== */
@@ -1066,7 +1274,7 @@ html {
     .right-sidebar,
     #back-to-top,
     .site-brand-line,
-    .reading-progress-bar,
+    .reading-progress-track,
     .article-list,
     #pagination,
     .comments,
@@ -1104,4 +1312,737 @@ html {
     .article-content a[href*="thecoolboyhan.github.io"]::after {
         content: none;
     }
+}
+
+/* ========== 32. Mermaid 图表（打印补充） ========== */
+/* 渲染与容器样式由主题 v4.0.3 内置提供（.mermaid-wrapper / .mermaid-toolbar / .mermaid-modal），
+   此处仅补充主题缺失的打印规则：图表不跨页断裂 */
+@media print {
+    .article-content .mermaid-wrapper {
+        break-inside: avoid;
+    }
+}
+
+/* ============================================================================
+ * 33. Pixel / Material 风格（<html data-style="pixel">，配合第 36 节切换器）
+ * 谷歌 Pixel 观感：Material 3 中性色调、大圆角卡片、胶囊控件、Roboto 西文优先
+ * ==========================================================================*/
+html[data-style="pixel"] {
+    /* 西文优先 Roboto（Pixel 系统字体；未安装自动回退系统栈），中文仍走苹方/思源 */
+    --base-font-family: "Roboto", var(--sys-font-family), "PingFang SC", "Noto Sans SC", sans-serif;
+
+    /* M3 浅色：Google Grey + Google Blue */
+    --body-background: #f1f3f4;
+    --accent-color: #1a73e8;
+    --accent-color-darker: #174ea6;
+    --accent-color-text: #ffffff;
+    --body-text-color: #5f6368;
+
+    --card-background: #ffffff;
+    --card-background-selected: #e8eaed;
+    --card-text-color-main: #1f1f1f;
+    --card-text-color-secondary: #5f6368;
+    --card-text-color-tertiary: #80868b;
+    --card-separator-color: #dadce0;
+    --card-border-radius: 28px;
+    --tag-border-radius: 999px;
+
+    /* M3 去掉左侧竖条，标题引用块用色块容器表达 */
+    --heading-border-size: 0;
+    --blockquote-border-size: 0;
+    --blockquote-background-color: #e8f0fe;
+
+    /* M3 elevation（Google 标准阴影） */
+    --shadow-l1: 0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+    --shadow-l2: 0 1px 3px rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+
+    --table-border-color: #dadce0;
+    --tr-even-background-color: #f1f3f4;
+
+    &[data-scheme="dark"] {
+        /* M3 深色：Google Dark Surface + Blue 200 */
+        --body-background: #131314;
+        --accent-color: #8ab4f8;
+        --accent-color-darker: #669df6;
+        --accent-color-text: #202124;
+        --body-text-color: #9aa0a6;
+
+        --card-background: #1e1f20;
+        --card-background-selected: #3c4043;
+        --card-text-color-main: #e3e3e3;
+        --card-text-color-secondary: #c4c7c5;
+        --card-text-color-tertiary: #9aa0a6;
+        --card-separator-color: #3c4043;
+
+        --blockquote-background-color: #1b3454;
+        --table-border-color: #3c4043;
+        --tr-even-background-color: #232425;
+    }
+
+    /* 标题：M3 Display/Headline 的 400-500 字重感 */
+    .article-content h1,
+    .article-content h2,
+    .article-content h3 {
+        font-weight: 500;
+        letter-spacing: -0.015em;
+    }
+
+    /* 侧栏菜单：选中项 = M3 active 胶囊 */
+    .widget.menu > ul > li a {
+        border-radius: 999px;
+    }
+    .widget.menu > ul > li.active a {
+        background: #d3e3fd;
+        color: #001d35;
+    }
+    &[data-scheme="dark"] .widget.menu > ul > li.active a {
+        background: #00477b;
+        color: #c2e7ff;
+    }
+
+    /* 代码块与 pre 容器：16dp 圆角 */
+    .article-content pre,
+    .highlight-wrapper,
+    .chroma {
+        border-radius: 16px;
+    }
+
+    /* 引用块：M3 圆角色块 */
+    .article-content blockquote {
+        border-radius: 16px;
+    }
+
+    /* 头像：Material 描边环 */
+    .site-avatar img {
+        border: 3px solid var(--card-background);
+        box-shadow: 0 0 0 2px var(--accent-color);
+    }
+}
+
+/* ============================================================================
+ * 34. Liquid Glass 液体玻璃风格（<html data-style="glass">）
+ * 苹果 Vision / iOS 质感：半透明玻璃卡片 + 背景光斑 + 高光描边 + 深柔阴影
+ * ==========================================================================*/
+html[data-style="glass"] {
+    --body-background: #eef1f8;
+    --accent-color: #007aff;
+    --accent-color-darker: #0062cc;
+    --accent-color-text: #ffffff;
+    --body-text-color: #5b6070;
+
+    /* 玻璃卡片：半透明（backdrop-filter 在下方组件级规则补） */
+    --card-background: rgba(255, 255, 255, 0.6);
+    --card-background-selected: rgba(255, 255, 255, 0.85);
+    --card-text-color-main: #1c1c1e;
+    --card-text-color-secondary: #55565c;
+    --card-text-color-tertiary: #8e8e93;
+    --card-separator-color: rgba(60, 60, 90, 0.14);
+    --card-border-radius: 26px;
+    --tag-border-radius: 999px;
+
+    --heading-border-size: 0;
+    --blockquote-border-size: 0;
+    --blockquote-background-color: rgba(255, 255, 255, 0.55);
+
+    /* 深柔阴影：玻璃靠投影浮起 */
+    --shadow-l1-y: 10px;
+    --shadow-l1-blur: 30px;
+    --shadow-l2-y: 18px;
+    --shadow-l2-blur: 44px;
+    --shadow-l1: 0 var(--shadow-l1-y) var(--shadow-l1-blur) rgba(28, 30, 70, 0.12), 0 1px 2px rgba(28, 30, 70, 0.08);
+    --shadow-l2: 0 var(--shadow-l2-y) var(--shadow-l2-blur) rgba(28, 30, 70, 0.16), 0 2px 6px rgba(28, 30, 70, 0.1);
+
+    --table-border-color: rgba(60, 60, 90, 0.16);
+    --tr-even-background-color: rgba(120, 130, 180, 0.08);
+
+    &[data-scheme="dark"] {
+        --body-background: #0b0c12;
+        --accent-color: #0a84ff;
+        --accent-color-darker: #409cff;
+        --accent-color-text: #ffffff;
+        --body-text-color: #98a0b5;
+
+        --card-background: rgba(30, 30, 40, 0.55);
+        --card-background-selected: rgba(60, 62, 80, 0.6);
+        --card-text-color-main: #f2f3f7;
+        --card-text-color-secondary: #b9bfce;
+        --card-text-color-tertiary: #858ba0;
+        --card-separator-color: rgba(255, 255, 255, 0.1);
+
+        --blockquote-background-color: rgba(40, 42, 58, 0.5);
+        --table-border-color: rgba(255, 255, 255, 0.12);
+        --tr-even-background-color: rgba(255, 255, 255, 0.04);
+    }
+
+    /* 背景光斑：玻璃后面必须有可透的东西 */
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(42% 38% at 12% 8%, rgba(120, 170, 255, 0.5), transparent 68%),
+            radial-gradient(38% 34% at 88% 18%, rgba(200, 150, 255, 0.42), transparent 66%),
+            radial-gradient(46% 42% at 72% 88%, rgba(255, 160, 190, 0.34), transparent 68%),
+            radial-gradient(36% 32% at 24% 82%, rgba(110, 220, 210, 0.3), transparent 66%);
+    }
+    &[data-scheme="dark"] body::before {
+        background:
+            radial-gradient(42% 38% at 12% 8%, rgba(40, 90, 220, 0.34), transparent 68%),
+            radial-gradient(38% 34% at 88% 18%, rgba(120, 40, 200, 0.3), transparent 66%),
+            radial-gradient(46% 42% at 72% 88%, rgba(200, 40, 110, 0.2), transparent 68%),
+            radial-gradient(36% 32% at 24% 82%, rgba(20, 150, 160, 0.22), transparent 66%);
+    }
+
+    /* 组件级玻璃：侧栏 widget + 文章卡 + 首页列表项 */
+    .widget,
+    .article-list article,
+    .article-page article {
+        backdrop-filter: blur(28px) saturate(170%);
+        -webkit-backdrop-filter: blur(28px) saturate(170%);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    &[data-scheme="dark"] .widget,
+    &[data-scheme="dark"] .article-list article,
+    &[data-scheme="dark"] .article-page article {
+        border-color: rgba(255, 255, 255, 0.09);
+    }
+
+    /* 高光内衬：玻璃上缘镜面反射 */
+    .widget,
+    .article-list article {
+        position: relative;
+    }
+    .widget::after,
+    .article-list article::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 26%, transparent 42%);
+    }
+    &[data-scheme="dark"] .widget::after,
+    &[data-scheme="dark"] .article-list article::after {
+        background: linear-gradient(165deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 26%, transparent 42%);
+    }
+
+    /* 代码块：玻璃上再垫实底保证可读性 */
+    .article-content pre,
+    .highlight-wrapper {
+        background: rgba(250, 251, 255, 0.78) !important;
+        border-radius: 18px;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+    &[data-scheme="dark"] .article-content pre,
+    &[data-scheme="dark"] .highlight-wrapper {
+        background: rgba(16, 17, 26, 0.72) !important;
+    }
+
+    /* 标题：SF 大字感 */
+    .article-content h1,
+    .article-content h2,
+    .article-content h3 {
+        font-weight: 600;
+        letter-spacing: -0.02em;
+    }
+
+    /* 菜单选中：iOS 胶囊 */
+    .widget.menu > ul > li a {
+        border-radius: 999px;
+    }
+    .widget.menu > ul > li.active a {
+        background: rgba(0, 122, 255, 0.14);
+    }
+    &[data-scheme="dark"] .widget.menu > ul > li.active a {
+        background: rgba(10, 132, 255, 0.24);
+    }
+}
+
+/* ============================================================================
+ * 35. Mermaid 图表皮肤（default / pixel / glass 三套，随 data-style 联动）
+ * 原理：mermaid 主题色是内联样式，CSS !important 可覆盖；变量随风格/深浅色切换，
+ *      无需 JS 重渲（主题内置的深浅色双渲染缓存机制照常工作）
+ * 2026-12 升级：节点按出现顺序循环六色色盘（--mmd-c1..c6 / 描边 c1s..c6s），
+ *      自动分色让画面更自然；玻璃风保持统一半透填充、只循环发丝描边色
+ * ==========================================================================*/
+html {
+    /* 默认皮肤：柔和靛蓝系 + 马卡龙循环色盘 */
+    --mmd-node-fill: #eef1fb;
+    --mmd-node-stroke: #97a3c8;
+    --mmd-node-text: #2b3452;
+    --mmd-edge: #7c86ad;
+    --mmd-edge-label-bg: #f6f7fc;
+    --mmd-cluster-fill: rgba(124, 134, 173, 0.08);
+    --mmd-radius: 12px;
+    --mmd-c1: #e8edfb; --mmd-c1s: #98a8d8;
+    --mmd-c2: #e4f3e9; --mmd-c2s: #8fc1a3;
+    --mmd-c3: #fdf3e0; --mmd-c3s: #dcb06a;
+    --mmd-c4: #fce9e6; --mmd-c4s: #dd9a8f;
+    --mmd-c5: #f2e9fc; --mmd-c5s: #b795d8;
+    --mmd-c6: #e2f2f5; --mmd-c6s: #8cc2cc;
+
+    &[data-scheme="dark"] {
+        --mmd-node-fill: #2c3150;
+        --mmd-node-stroke: #5f6ba8;
+        --mmd-node-text: #dfe4ff;
+        --mmd-edge: #8f97c9;
+        --mmd-edge-label-bg: #1e2135;
+        --mmd-cluster-fill: rgba(143, 151, 201, 0.1);
+        --mmd-c1: #2c3150; --mmd-c1s: #5f6ba8;
+        --mmd-c2: #273d33; --mmd-c2s: #5d8a6b;
+        --mmd-c3: #3d3526; --mmd-c3s: #8a7b52;
+        --mmd-c4: #402c2e; --mmd-c4s: #8a5f63;
+        --mmd-c5: #372c47; --mmd-c5s: #7a63a0;
+        --mmd-c6: #263a3f; --mmd-c6s: #5f8a94;
+    }
+}
+html[data-style="pixel"] {
+    /* Pixel 皮肤：M3 淡彩容器色盘（Google 六色 tonal） */
+    --mmd-node-fill: #d2e3fc;
+    --mmd-node-stroke: #1a73e8;
+    --mmd-node-text: #1f1f1f;
+    --mmd-edge: #5f6368;
+    --mmd-edge-label-bg: #f1f3f4;
+    --mmd-cluster-fill: rgba(26, 115, 232, 0.06);
+    --mmd-radius: 16px;
+    --mmd-c1: #d2e3fc; --mmd-c1s: #1a73e8;
+    --mmd-c2: #c4eed0; --mmd-c2s: #188038;
+    --mmd-c3: #feefc3; --mmd-c3s: #ea8600;
+    --mmd-c4: #fad2cf; --mmd-c4s: #d93025;
+    --mmd-c5: #e9d2fd; --mmd-c5s: #9334e6;
+    --mmd-c6: #d7f0f2; --mmd-c6s: #00897b;
+
+    &[data-scheme="dark"] {
+        --mmd-node-fill: #1b3454;
+        --mmd-node-stroke: #8ab4f8;
+        --mmd-node-text: #e3e3e3;
+        --mmd-edge: #9aa0a6;
+        --mmd-edge-label-bg: #131314;
+        --mmd-cluster-fill: rgba(138, 180, 248, 0.08);
+        --mmd-c1: #1b3454; --mmd-c1s: #8ab4f8;
+        --mmd-c2: #1e3326; --mmd-c2s: #77c48f;
+        --mmd-c3: #3a2f16; --mmd-c3s: #e3b04b;
+        --mmd-c4: #402522; --mmd-c4s: #f0a09a;
+        --mmd-c5: #2e1f47; --mmd-c5s: #c5a0f0;
+        --mmd-c6: #16333a; --mmd-c6s: #6cc4d0;
+    }
+}
+html[data-style="glass"] {
+    /* 玻璃皮肤：统一半透白填充，描边循环 iOS 八色发丝（浅色轮廓必须可见） */
+    --mmd-node-fill: rgba(255, 255, 255, 0.8);
+    --mmd-node-stroke: rgba(0, 122, 255, 0.45);
+    --mmd-node-text: #1c1c1e;
+    --mmd-edge: rgba(60, 70, 120, 0.65);
+    --mmd-edge-label-bg: rgba(255, 255, 255, 0.85);
+    --mmd-cluster-fill: rgba(255, 255, 255, 0.35);
+    --mmd-radius: 18px;
+    --mmd-c1: rgba(255, 255, 255, 0.8);  --mmd-c1s: rgba(0, 122, 255, 0.55);
+    --mmd-c2: rgba(255, 255, 255, 0.8);  --mmd-c2s: rgba(52, 199, 89, 0.6);
+    --mmd-c3: rgba(255, 255, 255, 0.8);  --mmd-c3s: rgba(255, 149, 0, 0.65);
+    --mmd-c4: rgba(255, 255, 255, 0.8);  --mmd-c4s: rgba(255, 59, 48, 0.5);
+    --mmd-c5: rgba(255, 255, 255, 0.8);  --mmd-c5s: rgba(175, 82, 222, 0.55);
+    --mmd-c6: rgba(255, 255, 255, 0.8);  --mmd-c6s: rgba(48, 176, 199, 0.6);
+
+    &[data-scheme="dark"] {
+        --mmd-node-fill: rgba(42, 44, 62, 0.6);
+        --mmd-node-stroke: rgba(255, 255, 255, 0.24);
+        --mmd-node-text: #f2f3f7;
+        --mmd-edge: rgba(160, 170, 210, 0.65);
+        --mmd-edge-label-bg: rgba(20, 20, 30, 0.65);
+        --mmd-cluster-fill: rgba(255, 255, 255, 0.06);
+        --mmd-c1: rgba(42, 44, 62, 0.6); --mmd-c1s: rgba(10, 132, 255, 0.7);
+        --mmd-c2: rgba(42, 44, 62, 0.6); --mmd-c2s: rgba(48, 209, 88, 0.55);
+        --mmd-c3: rgba(42, 44, 62, 0.6); --mmd-c3s: rgba(255, 159, 10, 0.55);
+        --mmd-c4: rgba(42, 44, 62, 0.6); --mmd-c4s: rgba(255, 69, 58, 0.5);
+        --mmd-c5: rgba(42, 44, 62, 0.6); --mmd-c5s: rgba(191, 90, 242, 0.55);
+        --mmd-c6: rgba(42, 44, 62, 0.6); --mmd-c6s: rgba(100, 210, 255, 0.55);
+    }
+}
+
+.article-content .mermaid,
+.mermaid-modal-content {
+    svg {
+        font-family: var(--base-font-family);
+    }
+
+    /* 节点形状（流程图矩形/圆形/菱形、时序图 actor、类图框、聚簇背景） */
+    .node > rect,
+    .node > circle,
+    .node > polygon,
+    .node > path.steroid,
+    .cluster rect,
+    .actor,
+    rect.actor {
+        fill: var(--mmd-node-fill) !important;
+        stroke: var(--mmd-node-stroke) !important;
+        stroke-width: 1.5px;
+    }
+    .node > rect {
+        rx: var(--mmd-radius);
+        ry: var(--mmd-radius);
+    }
+    .cluster rect {
+        fill: var(--mmd-cluster-fill) !important;
+        rx: 16px;
+        ry: 16px;
+    }
+
+    /* 连线与箭头 */
+    .edgePaths path,
+    .flowchart-link,
+    .messageLine0,
+    .messageLine1,
+    .loopLine line,
+    line.loopLine,
+    .actor-line {
+        stroke: var(--mmd-edge) !important;
+    }
+    marker path,
+    marker polygon {
+        fill: var(--mmd-edge) !important;
+        stroke: var(--mmd-edge) !important;
+    }
+
+    /* 文字（SVG 文本 + htmlLabels 的 div/span） */
+    text,
+    tspan {
+        fill: var(--mmd-node-text) !important;
+    }
+    .nodeLabel,
+    .edgeLabel,
+    .label {
+        color: var(--mmd-node-text) !important;
+    }
+    .edgeLabel,
+    .edgeLabel p,
+    .edgeLabel span {
+        background-color: var(--mmd-edge-label-bg) !important;
+    }
+
+    /* 激活条 / 备注 */
+    .activation rect,
+    rect.activation {
+        fill: var(--mmd-node-stroke) !important;
+        opacity: 0.55;
+    }
+    .note rect,
+    .note path,
+    .noteBackground {
+        fill: var(--mmd-edge-label-bg) !important;
+        stroke: var(--mmd-edge) !important;
+    }
+}
+
+/* 自动分色：流程图节点按出现顺序循环六色色盘（优先级高于上面的通用规则）。
+   注意：时序图 actor 因 top/bottom 成对同父、nth 会错位，故不分色，走通用单色规则 */
+.article-content .mermaid,
+.mermaid-modal-content {
+    .nodes > .node {
+        @for $i from 1 through 6 {
+            &:nth-of-type(6n + #{$i}) {
+                > rect,
+                > polygon,
+                > circle,
+                > ellipse,
+                > path {
+                    fill: var(--mmd-c#{$i}) !important;
+                    stroke: var(--mmd-c#{$i}s) !important;
+                }
+            }
+        }
+    }
+}
+
+/* 玻璃风：图表容器本身也上玻璃 */
+html[data-style="glass"] .article-content .mermaid-wrapper {
+    background: rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 24px;
+    padding: 1.2rem;
+}
+html[data-style="glass"][data-scheme="dark"] .article-content .mermaid-wrapper {
+    background: rgba(30, 30, 44, 0.35);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+/* Pixel 风：容器大圆角 */
+html[data-style="pixel"] .article-content .mermaid-wrapper {
+    border-radius: 24px;
+}
+html[data-style="pixel"] .article-content .mermaid-toolbar button {
+    border-radius: 999px;
+    border-width: 0;
+    box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+}
+
+/* ============================================================================
+ * 36. 视觉风格切换器（layouts/_partials/footer/custom.html）
+ * ==========================================================================*/
+.style-switcher {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0;
+
+    .style-switcher-label {
+        font-size: 1.3rem;
+        color: var(--body-text-color);
+        margin-right: 2px;
+    }
+
+    button {
+        padding: 4px 14px;
+        border: 1px solid var(--card-separator-color);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--body-text-color);
+        font-size: 1.3rem;
+        line-height: 1.6;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+        &[aria-checked="true"] {
+            background: var(--accent-color);
+            border-color: transparent;
+            color: var(--accent-color-text);
+        }
+    }
+}
+@media (hover: hover) {
+    .style-switcher button:hover {
+        background: var(--card-background-selected);
+        color: var(--card-text-color-main);
+    }
+    .style-switcher button[aria-checked="true"]:hover {
+        background: var(--accent-color-darker);
+        color: var(--accent-color-text);
+    }
+}
+/* 玻璃风：切换器按钮加玻璃底（active 态保留强调色，用更高优先级避免被玻璃底覆盖） */
+html[data-style="glass"] .style-switcher button {
+    background: rgba(255, 255, 255, 0.35);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+html[data-style="glass"] .style-switcher button[aria-checked="true"] {
+    background: var(--accent-color);
+    color: var(--accent-color-text);
+}
+html[data-style="glass"][data-scheme="dark"] .style-switcher button {
+    background: rgba(40, 42, 58, 0.4);
+}
+html[data-style="glass"][data-scheme="dark"] .style-switcher button[aria-checked="true"] {
+    background: var(--accent-color);
+    color: var(--accent-color-text);
+}
+@media print {
+    .style-switcher {
+        display: none;
+    }
+}
+/* ============================================================================
+ * 37. 打印回退：皮肤变量优先级高于第 31 节的 :root 兜底，必须在 print 下
+ *     用同优先级（html[data-style]）强制回到浅色实底，否则深色模式打印白字
+ * ==========================================================================*/
+@media print {
+    html[data-style="pixel"],
+    html[data-style="glass"] {
+        --body-background: #fff;
+        --card-background: #fff;
+        --card-background-selected: #f2f2f4;
+        --card-text-color-main: #000;
+        --card-text-color-secondary: #333;
+        --card-text-color-tertiary: #555;
+        --body-text-color: #000;
+        --card-separator-color: #ddd;
+        --blockquote-background-color: #f6f6f8;
+        --tr-even-background-color: #f3f3f5;
+        --table-border-color: #ccc;
+
+        /* mermaid 色盘强制浅色值（防止深色 tonal 打印糊成一团） */
+        --mmd-node-fill: #eef1fb;
+        --mmd-node-stroke: #97a3c8;
+        --mmd-node-text: #2b3452;
+        --mmd-edge: #7c86ad;
+        --mmd-edge-label-bg: #f6f7fc;
+        --mmd-cluster-fill: rgba(124, 134, 173, 0.08);
+        --mmd-c1: #e8edfb; --mmd-c1s: #98a8d8;
+        --mmd-c2: #e4f3e9; --mmd-c2s: #8fc1a3;
+        --mmd-c3: #fdf3e0; --mmd-c3s: #dcb06a;
+        --mmd-c4: #fce9e6; --mmd-c4s: #dd9a8f;
+        --mmd-c5: #f2e9fc; --mmd-c5s: #b795d8;
+        --mmd-c6: #e2f2f5; --mmd-c6s: #8cc2cc;
+    }
+
+    /* 玻璃特效在纸上没有意义：光斑、毛玻璃、高光内衬全部关掉 */
+    html[data-style="glass"] body::before {
+        display: none;
+    }
+    html[data-style="glass"] .widget,
+    html[data-style="glass"] .article-list article,
+    html[data-style="glass"] .article-page article,
+    html[data-style="glass"] .article-content .mermaid-wrapper {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: #fff;
+        border: 1px solid #ddd;
+    }
+    html[data-style="glass"] .widget::after,
+    html[data-style="glass"] .article-list article::after {
+        display: none;
+    }
+    html[data-style="glass"] .article-content pre,
+    html[data-style="glass"] .highlight-wrapper {
+        background: #fafafa !important;
+    }
+}
+
+/* ============================================================================
+ * 38. 减少透明度偏好：玻璃风降级为实底（低配设备性能 + 可读性兜底）
+ * ==========================================================================*/
+@media (prefers-reduced-transparency: reduce) {
+    html[data-style="glass"] {
+        --card-background: #f7f8fb;
+        --card-background-selected: #e9ebf2;
+        --blockquote-background-color: #eef0f6;
+        --mmd-node-fill: #f2f3fa;
+        --mmd-edge-label-bg: #f2f3fa;
+        --mmd-cluster-fill: #eef0f6;
+
+        &[data-scheme="dark"] {
+            --card-background: #1d1e26;
+            --card-background-selected: #2a2b36;
+            --blockquote-background-color: #262833;
+            --mmd-node-fill: #262a3d;
+            --mmd-edge-label-bg: #23242f;
+            --mmd-cluster-fill: #202233;
+        }
+    }
+    html[data-style="glass"] body::before {
+        opacity: 0.35;
+    }
+    html[data-style="glass"] .widget,
+    html[data-style="glass"] .article-list article,
+    html[data-style="glass"] .article-page article {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    html[data-style="glass"] .article-content .mermaid-wrapper {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+
+
+/* ============================================================================
+ * 39. 目录滑块（layouts/_partials/widget/toc.html + footer/custom.html 滑块脚本）
+ * 矩形「选中胶囊」absolute 覆盖在当前小节文字行上（文字在 z1 胶囊在 z0），
+ * 滚动自动滑到当前行、按住可拖拽快速跳转、键盘导航；主题 scrollspy 高亮不受影响
+ * ==========================================================================*/
+.toc-slider-widget {
+    --toc-marker-bg: rgba(106, 140, 255, 0.10);
+    --toc-marker-ring: rgba(106, 140, 255, 0.22);
+    /* 更轻的过冲 + 更短时长：滑动更利落 */
+    --toc-spring: cubic-bezier(0.22, 1.12, 0.36, 1);
+
+    .toc-nav {
+        position: relative;
+    }
+
+    .toc-marker {
+        position: absolute;
+        left: 4px;
+        right: 4px;
+        top: 0;
+        height: 0;
+        z-index: 2;             /* 盖在文字行上方：半透明底色如荧光笔，整块可拖 */
+        border-radius: 12px;
+        background: var(--toc-marker-bg);
+        box-shadow: inset 0 0 0 1px var(--toc-marker-ring);
+        opacity: 0;
+        cursor: grab;
+        touch-action: none;
+        transform: translateY(var(--toc-y, 0px));
+        will-change: transform;
+        transition: transform 0.26s var(--toc-spring),
+                    height 0.22s var(--toc-spring),
+                    opacity 0.2s ease,
+                    box-shadow 0.2s ease;
+
+        &.is-visible {
+            opacity: 1;
+        }
+        &.no-anim {
+            transition: none;
+        }
+        &:hover {
+            transform: translateY(var(--toc-y, 0px)) scale(1.015);
+        }
+        &.is-dragging {
+            cursor: grabbing;
+            transform: translateY(var(--toc-y, 0px)) scale(1.02);
+            box-shadow: inset 0 0 0 1.5px var(--accent-color),
+                        0 4px 14px rgba(20, 24, 60, 0.2);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+    }
+
+    /* 被胶囊选中的行文字变红：拖拽时颜色跟胶囊实时走 */
+    .toc-nav li.toc-marked > a {
+        color: var(--toc-marked-color, #d93025);
+    }
+}
+html[data-scheme="dark"] .toc-slider-widget {
+    --toc-marked-color: #f28b82;   /* Google Red 300：深底可读 */
+}
+html[data-scheme="dark"] .toc-slider-widget {
+    --toc-marker-bg: rgba(138, 160, 255, 0.12);
+    --toc-marker-ring: rgba(138, 160, 255, 0.24);
+}
+
+/* Pixel 皮肤：M3 active 胶囊（Google 蓝 tonal 半透明版——胶囊盖在文字上方，
+   必须半透明才不挡字；全圆角） */
+html[data-style="pixel"] .toc-slider-widget {
+    --toc-marker-bg: rgba(211, 227, 253, 0.35);
+    --toc-marker-ring: transparent;
+
+    .toc-marker {
+        border-radius: 999px;
+        box-shadow: none;
+    }
+    .toc-marker:hover {
+        transform: translateY(var(--toc-y, 0px));
+    }
+    .toc-marker.is-dragging {
+        box-shadow: 0 2px 8px rgba(60, 64, 67, 0.35);
+        transform: translateY(var(--toc-y, 0px));
+    }
+}
+html[data-style="pixel"][data-scheme="dark"] .toc-slider-widget {
+    --toc-marker-bg: rgba(0, 71, 123, 0.42);
+}
+
+/* 玻璃皮肤：胶囊底完全透明（2026-12-02 用户要求，方便查看文字），
+   仅保留蓝色描边轮廓作为抓手标识；去掉 backdrop-filter（模糊也会糊住文字） */
+html[data-style="glass"] .toc-slider-widget {
+    --toc-marker-bg: transparent;
+    --toc-marker-ring: rgba(0, 122, 255, 0.6);
+
+    .toc-marker {
+        border-radius: 12px;
+        box-shadow: inset 0 0 0 1.5px var(--toc-marker-ring);
+    }
+}
+html[data-style="glass"][data-scheme="dark"] .toc-slider-widget {
+    --toc-marker-bg: transparent;
+    --toc-marker-ring: rgba(150, 180, 255, 0.55);
 }

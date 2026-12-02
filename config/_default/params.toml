@@ -62,9 +62,6 @@ type = "tag-cloud"
 [widgets.homepage.params]
 limit = 10
 
-[[widgets.homepage]]
-type = "series"
-
 [[widgets.page]]
 type = "toc"
 
@@ -73,9 +70,9 @@ site = ""
 card = "summary_large_image"
 
 [defaultImage.opengraph]
-enabled = false
+enabled = true
 local = false
-src = ""
+src = "og-default.png"
 
 [colorScheme]
 toggle = true

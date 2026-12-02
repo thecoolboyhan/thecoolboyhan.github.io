@@ -2,6 +2,7 @@
 title: Zookeeper、Dubbo
 date: 2022-09-16
 tags: [java,随笔,zookeeper]
+description: "ZooKeeper存储了任务的分配，完成情况等共享信息，每个分布式应用的节点就是组员，订阅这些共享信息。当主节点对某个从节点的任务分工信息作出改变时，相关订阅的从节点得到ZooKeeper的通知，取得自己最新的任务分配。"
 ---
 
 ## ZooKeeper

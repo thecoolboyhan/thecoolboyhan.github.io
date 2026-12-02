@@ -336,8 +336,264 @@ python3 scripts/cover_to_webp.py          # 实际执行
 - **注意**：灯箱 DOM 位于 `</footer>` **之后**（`fixed` 定位不受 footer 影响）；
   事件委托是为了兼容 `gallery.ts` 运行后把 `img` 重构成 `figure > a > img` 的动态 DOM。
   新增图片只要写在正文 `.article-content` 内就自动可点击放大，无需额外标记。
+- **v2 升级（2026-12-02）**：灯箱已重写为缩放/平移/手势版（滚轮/双击/捏合缩放、
+  拖拽平移、单击图片或空白退出、底部 −/±/重置工具栏），脚本与样式在
+  `footer/custom.html` + `custom.scss` 第 5.1 节。同日加 **FLIP 过渡动画**：
+  打开时大图从被点击缩略图位置飞行居中（`flyDelta`/`setFly`，图片未加载完则
+  `onload` 后起飞），关闭时反向飞回（仅在未缩放且缩略图在视口内时飞行）；
+  翻页切换有 `lb-swap` 轻淡入。改这段先读注释里的 FLIP 时序，别破坏
+  「reflow 锁起点 → .animate 开过渡 → transform 置空」三步。
+
+### 8. Mermaid 图表（主题内置，`custom.scss` 第 32 节仅打印补充）
+
+- **结论：无需任何项目侧代码**。主题 Stack v4.0.3 已内置完整 mermaid 支持，正文直接写
+  ```` ```mermaid ```` 围栏即可：
+  - 主题自带 `layouts/_markup/render-codeblock-mermaid.html`：输出
+    `<pre class="mermaid" style="visibility:hidden">` 并 `Store.Set "hasMermaid"`；
+  - `single.html:41` 挂载 `article/components/mermaid` partial（仅当 `hasMermaid`），
+    按需加载 `mermaid@11` UMD（jsdelivr）+ 主题 `ts/mermaid.ts`；
+  - 内置能力：加载转圈动画（`.mermaid:not([data-processed])`）、图卡容器
+    `.mermaid-wrapper`、右上角 **Expand 全屏按钮**（panzoom 缩放，懒加载 CDN）、
+    深浅色双渲染缓存并随 `onColorSchemeChange` 切换、`%%transparent%%` 注释指令；
+  - 可调参数：`params.article.mermaid`（`lightTheme` / `darkTheme` /
+    `transparentBackground` / `securityLevel` / `htmlLabels` / `look` / `fontSize` /
+    `curve` / `maxTextSize` / `maxEdges` 等，均有合理默认值，不配也能用）。
+- **项目侧唯一保留**：`custom.scss` 第 32 节打印规则（`.mermaid-wrapper` 不跨页断裂），
+  主题未提供 `@media print` 适配。
+- **⚠️ 已知限制**：主题只把加载器挂在 `single.html`。若将来在 **page 型布局**
+  （如 about / links）正文中放 mermaid 图，需自建对应布局并手动 include
+  `article/components/mermaid` partial，或覆盖布局。
+- **历史包袱（已清理）**：2026-11 中断会话曾手写自定义 render hook + footer ESM 加载器 +
+  全套容器样式，与主题内置功能重复（导致每页下载两份 mermaid：ESM + UMD）。
+  2026-12-02 验证主题内置方案后已全部移除。**不要再往 `footer/custom.html`
+  加 mermaid 加载脚本**。
+- **皮肤（2026-12-02 新增）**：图表配色由 `custom.scss` 第 35 节 CSS 变量皮肤控制
+  （`--mmd-node-fill` 等，`!important` 覆盖 mermaid 内联样式），
+  随第 9 节的 `data-style` 与深浅色**自动联动，无需 JS 重渲**。
+  同日升级：流程图节点按出现顺序**循环六色色盘**（`--mmd-c1..c6` + 描边 `c1s..c6s`，
+  `@for` 生成 `.nodes > .node:nth-of-type(6n+i)` 规则；default=马卡龙、pixel=M3 tonal
+  六色、glass=统一半透白+iOS 发丝描边循环色；深色各有对应暗色调）。
+  ⚠️ 时序图 actor 因 top/bottom 成对同父、nth 会错位，**故意不分色**（走通用单色）。
+
+### 9. 视觉风格皮肤（Pixel / Liquid Glass / 原样，`head/custom.html` + `footer/custom.html` + `custom.scss` 第 33/34/36 节）
+
+- **机制**：`<html data-style="pixel|glass">` × 既有 `data-scheme` 深浅色 = 6 种观感。
+  **默认策略（2026-12-02 调整）**：localStorage 从未存过 `colorStyle` 的新访客
+  默认 **Pixel**；显式选「默认」（存 `'default'`）才回到主题原样。三处协同：
+  - `head/custom.html`：首屏绘制前读 `localStorage.colorStyle` 同步写 `data-style`，防闪烁；
+  - `footer/custom.html`：`.style-switcher` 三键胶囊（JS 会把它搬进侧栏
+    `.menu-bottom-section`，与暗色模式开关同区），点击写属性 + localStorage +
+    广播 `document` 级 `styleChange` 事件；
+  - `custom.scss` 第 33 节（Pixel/M3：Google 灰蓝 + 28px 大圆角 + 胶囊菜单 +
+    去标题竖条 + M3 阴影）、第 34 节（Glass：光斑背景 `body::before` +
+    半透明卡片 `backdrop-filter` + 高光内衬 `::after` + iOS 蓝）、
+    第 36 节（切换器 UI，注意玻璃风 active 态需更高优先级规则保住强调色底色）。
+- **皮肤纯 CSS 变量覆盖**，全部走主题 `:root`/`[data-scheme=dark]` 变量体系，
+  不新增 DOM；新增风格=复制一个 `html[data-style=xxx]` 块即可。
+- **回退三件套**：第 30 节 reduced-motion（动画归零，FLIP 同样被压掉）、
+  第 37 节打印强制浅色实底、第 38 节 reduced-transparency 玻璃降实底。
+- **⚠️ 注意**：
+  - 玻璃风 `backdrop-filter` 大面积使用，低端移动设备可能掉帧（可接受，未做降级）；
+  - 主题每日 `update-theme.yml` 若改版，两节皮肤依赖的变量名需复查；
+  - 切换器 JS 依赖 `.menu-bottom-section` 存在（主题 v4 侧栏结构）。
+
+### 10. 目录滑块（`layouts/_partials/widget/toc.html` + `footer/custom.html` + `custom.scss` 第 39 节）
+
+- 文章页右侧目录 = **经典文字列表原样保留**（主题 scrollspy 继续负责层级与
+  当前小节加粗高亮）；叠加其上的是一枚**半透明「选中胶囊」**（`.toc-marker`，
+  absolute 于 `#TableOfContents`，z-index 2 盖在文字行上方但底色半透明不挡字），
+  始终停在正在阅读的小节那一行。
+- 几何：量**链接自身的行框**（`item.line`），不是 `li`——li 含嵌套子列表，
+  量它会得到覆盖整个子树的巨型胶囊（v3 实测踩过）。胶囊高=行框 +12px、最小 34px。
+- 交互：按住胶囊上下拖=实时掠过各行并即时滚动（`behavior:'instant'` 防主题
+  smooth 劫持，拖拽期间挂 `.no-anim` 关过渡保证跟手）；松手吸附该行平滑微调；
+  ↑↓/Home/End 键盘切小节；`role=slider` + `aria-valuemin/max/now`。
+  当前小节判定阈值 **150px**（v3.3：标题进入视口顶部 150px 内即算到达，
+  修复"胶囊慢一节"；主题 scrollspy 加粗阈值是 20px，胶囊比加粗略提前属预期）；
+  滚动更新走 `schedule()`=rAF + 64ms setTimeout 双通道兜底（后台标签页 rAF 挂起也能更新）。
+- 动效（v3.2 提速）：位移走 `transform: translateY(var(--toc-y))`（合成器线程），
+  曲线 `--toc-spring: cubic-bezier(0.22,1.12,0.36,1)`，transform 0.26s / height 0.22s；
+  拖拽期间挂 `.no-anim` 即时跟手；hover/拖拽的 scale 必须与
+  `translateY(var(--toc-y))` **复合书写**，直接覆盖 transform 会让胶囊瞬移归零
+  （Pixel 变体踩过，已修）。collect（load 后重定位）走 animate=false，属预期。
+- 选中行文字变红：JS 给当前行 li 挂 `.toc-marked`，CSS 置
+  `color: var(--toc-marked-color)`（light #d93025 / dark #f28b82，Google Red 系，AA 可读；
+  拖拽时颜色跟胶囊实时走）。
+- 透明度（v3.4 终态）：default 0.10 / dark 0.12 / pixel 0.35（dark 0.42）/
+  **glass 底色完全透明**，仅 1.5px 蓝描边轮廓（light rgba(0,122,255,.6) /
+  dark rgba(150,180,255,.55)）+ 选中行红字定位，无 backdrop-filter（模糊会糊字）。
+  ⚠️ glass 曾经历 白半透（叠白卡不可见）→ 蓝玻璃调 → 全透明+描边 三轮迭代。
+- 皮肤联动：默认=蓝紫半透明圆角胶囊、Pixel=M3 tonal 60% 透明全圆角
+  （⚠️ 不透明 tonal 色会完全挡住文字，v3 实测踩过，必须带 alpha）、
+  Glass=磨砂白/深雾半透明胶囊；深浅色各有对应值。
+- ⚠️ 无头测试环境对「深滚动 + 截图」会渲染空白帧（DOM 探针证实页面状态正常），
+  验证此类功能用 scrollTo 拦截 / 数值断言，别拿截图下结论。
 
 ## 修改记录（Changelog）
+
+### 2026-12-02 · 玻璃胶囊 v3.4：底色全透明
+
+- 用户要求玻璃主题胶囊完全透明方便查看文字：`--toc-marker-bg: transparent`，
+  去掉 backdrop-filter（模糊同样会糊字）；仅保留加粗到 1.5px 的蓝描边轮廓
+  （light rgba(0,122,255,.6) / dark rgba(150,180,255,.55)）作为抓手标识，
+  配合选中行红字定位。其余皮肤不变。
+- 验证：glass 顶部截图肉眼确认（描边轮廓 + 红字、文字无遮挡）；构建零警告。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 目录胶囊 v3.3：修慢一节 + 玻璃色调 + 红字 + 调度兜底
+
+- **慢一节修复**：`activeIdx` 阈值 100→150px（标题进入视口顶部 150px 内即算到达该节，
+  与用户"看到标题=在这一节"的直觉对齐；主题 scrollspy 加粗阈值是 20px，胶囊略提前是预期）。
+- **调度兜底**：滚动链路 rAF 节流改为 `schedule()`=rAF+64ms setTimeout 双通道先到先执行——
+  后台标签页 rAF 挂起时胶囊也能更新；同时暴露了测试环境的真实现：
+  **无头 virtual-time 下 scroll 事件与 rAF 都不派发**，验证滚动链路必须
+  `scrollTo` + 手动 `dispatchEvent(new Event('scroll'))` 组合，且深滚动截图必空白帧（渲染限制）。
+- **玻璃皮肤胶囊**：白半透叠白卡几乎不可见（用户反馈）→ 改 iOS 蓝玻璃调
+  （light rgba(0,122,255,.12)+ring .35 / dark rgba(10,132,255,.22)+ring(150,180,255,.3)）。
+- **选中行文字改红色**：`--toc-marked-color` light #d93025 / dark #f28b82（Google Red，AA 可读）。
+- 验证：探针（scrollTo+手动 dispatch）`aria=9、marked=客户端代码、y=538px` ✓；
+  红字 computed rgb(217,48,37) ✓；glass/pixel 顶部截图肉眼确认 ✓；构建零警告。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 目录胶囊 v3.2：更透 + 选中变色 + 提速
+
+- 底色 alpha 全面下调（default 0.16→0.10、pixel 0.6→0.35、glass 0.55→0.38，
+  深色对应下调），胶囊下的文字完全清晰。
+- 新增选中行变色：`.toc-marked > a { color: var(--accent-color) }`，
+  JS moveTo 同步维护行上的标记类，拖拽时颜色跟胶囊实时走。
+- 弹簧时长 0.42s→0.26s、height 0.3s→0.22s，过冲 1.25→1.12，滑动更利落仍带一点弹性。
+- 验证：探针确认 `bg=rgba(211,227,253,0.35)`、滚动换行 `marked=客户端代码`（第 9 行）、
+  `aColor=rgb(26,115,232)`；Pixel 皮肤截图肉眼确认文字清晰 + 蓝字选中。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 目录胶囊 v3.1：加高 + 弹簧动效
+
+- 胶囊高度从「行框 -4px、最小 26」改为「行框 +12px、最小 34」，上下各留 6px 包裹感。
+- 位移从 `top` 过渡改为 `transform: translateY(var(--toc-y))`（合成器线程更丝滑），
+  曲线换成带过冲回弹的弹簧 `cubic-bezier(0.22,1.25,0.36,1)`，duration 0.42s；
+  hover 微放大、拖拽时放大 + 投影加深。
+- 修复 Pixel 变体 `transform:none` 会抹掉位移变量的复合问题。
+- 验证：探针 `h=34px`、computed transform `matrix(1,0,0,1,0,17)`、
+  拖到第 9 行 `val=9 scrollY=9042`、`errs=[]`；构建零错误零警告。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 目录滑块修订（v2）：文字列表回归 + 长方形滑块叠加
+
+- 用户反馈 v1 把目录文字全换成了滑杆，不对。v2 恢复经典目录列表
+  （层级、scrollspy 高亮、点条目跳转全部回来），在 widget 右缘叠加
+  **长方形滑块**（滚动条 thumb 式：高度随可视/全文比例，最小 22px）。
+- 交互不变项：拖拽即时跟手、松手吸附最近小节、键盘 ↑↓/Home/End、`role=slider`。
+- 移除 v1 的隐藏 #toc-source、刻度按钮、气泡、当前小节标签；数据源直接用
+  可见 `#TableOfContents`。thumb top 加钳制防首尾半截溢出。
+- 验证：探针 `listLinks=35`（文字列表回归）、拖到 60% → `scrollY=27668`
+  （= 0.6×maxScroll，精确）、`aria-valuenow=60`、thumb 几何正常；
+  默认/Pixel 皮肤截图确认「文字 + 右侧长方形滑块」形态。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 目录改为可拖拽滑块
+
+- 覆盖 `layouts/_partials/widget/toc.html`：经典 TOC 列表改为**竖滑杆**——
+  轨道=全文滚动行程、刻度=各标题位置（35 个）、滑块=当前进度；
+  数据源是隐藏 `#toc-source`（故意不用 `#TableOfContents` id，
+  主题 scrollspy 找不到会安全早退，避免双重监听）。
+- 交互（`footer/custom.html` 新增「目录滑块」IIFE）：
+  拖拽实时滚动 + 气泡显示目标小节、松手吸附最近小节、点刻度直接跳、
+  键盘 ↑↓←→/Home/End 切小节、当前小节名显示在滑杆上方、`role=slider` + aria。
+- 两个关键坑（务必保留修法）：
+  1. 主题 `html{scroll-behavior:smooth}` 会劫持拖拽跟随 → `jumpRatio` 必须显式
+     `behavior:'instant'`（吸附/跳转才用 smooth）；
+  2. 拖拽期间 scroll 事件被 `dragging` 抑制 → `endDrag` 里要补一次 `render()`。
+- 样式 `custom.scss` 第 39 节：三皮肤联动（默认渐变+iOS 圆钮、Pixel=M3 竖条柄、
+  Glass=发光滑块）；tip 初始必须带 `hidden` 属性。
+- 验证：`node --check` 5 段脚本全过；无头 Edge 探针实测——拖到 70% 后
+  `scrollY=32279、knob=69.9998%、吸附并显示当前小节「ByteBuf分配和管理」`；
+  拦截 `scrollTo` 验证刻度点击（tick4→1916）与键盘 End→45761（maxScroll=46113）；
+  静态外观截图 × 三皮肤确认。
+  ⚠️ 无头环境对「深滚动+截图」渲染空白帧属测试管线限制（DOM 探针证实
+  页面状态正常），真实浏览器无此问题，勿误判为 bug。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 阅读进度条升级（皮肤联动 + 动效）
+
+- DOM 改为「轨道 `.reading-progress-track` > 填充 `.reading-progress-bar`」双层结构
+  （`footer/custom.html`），轨道兼做 `role=progressbar` 与 `aria-valuenow` 更新。
+- 动效：页顶轨道全隐藏、滚动后淡入（`is-active`）；填充前缘白色引导光点（::after，
+  随 width 自然移动）；进行中流光扫过（::before `rp-shine`）；读到底部 `is-done`
+  流光熄灭 + 光点脉冲（`rp-pulse`）。reduced-motion 由第 30 节全局规则自动压制。
+- 皮肤联动（`custom.scss` 第 17 节重写）：默认=品牌渐变+紫辉光点；
+  Pixel=4px 纯色 accent、无流光（M3 扁平）；Glass=轻雾轨道+白色双层辉光。
+  打印隐藏选择器已同步改为 track。
+- 验证：无头 Edge 滚动探针（40%/100%）× 三皮肤截图确认；`node --check` 4 段脚本全过。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 皮肤打磨（打印/透明度回退）+ SEO/工程快赢 + 全站巡检
+
+- **A 皮肤打磨**：`custom.scss` 新增第 37 节（打印时皮肤变量强制浅色实底 + 关玻璃特效，
+  修复「深色模式打印白底白字」隐患——皮肤选择器优先级高于第 31 节 `:root` 兜底）、
+  第 38 节（`prefers-reduced-transparency` 下玻璃风降级实底）；切换器补 radiogroup
+  方向键导航（←→↑↓ Home End，选中即切换）。
+- **B 快赢**：删 series 死 widget（构建 WARN 清零）；复核「3 篇失效封面」= 0（台账过时）；
+  `enableRobotsTXT` + 自定义 `layouts/robots.txt`（内置模板无 Sitemap 行，已补）；
+  生成 `static/og-default.png` 并启用 `defaultImage.opengraph`；`.gitignore` 补
+  `.DS_Store` 并清理 7 个存量。
+- **C 工程**：滚动监听 rAF 节流（见 P2 勾项）；脚本批量补 35 篇 `description`
+  （YAML front matter，字节安全插入；审核清单《博客description审核清单.md》在工作区）。
+  ⚠️ 教训：批量改 front matter 必须保留闭合分隔符原位，第一版脚本漏 `---` 曾致 35 篇
+  构建立败——已用 git 精准恢复后重做；恢复时只动 ` M` 状态文件，不碰用户暂存内容。
+- **D 全站巡检**：无头 Edge 截图 6 类页面（首页/分类/搜索/归档/links × Pixel/Glass，
+  含归档深色）——两皮肤全页面类型兼容，无皮肤缺陷；发现 2 处内容级裂图
+  （用户 WIP 文章 `1连载中/…agentic应用` 引用已删的 `1.png`；远程图床离线渲染失败），
+  属内容/网络问题非皮肤问题，留待用户处理。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 默认 Pixel + 灯箱 FLIP 飞行动效 + Mermaid 自动分色
+
+- **默认风格改 Pixel**：`head/custom.html` 引导脚本语义调整——localStorage 从未存过
+  `colorStyle` 的新访客默认 `pixel`；显式选「默认」仍回主题原样；隐私模式异常兜底 pixel。
+- **灯箱 FLIP**：开/关过渡动画——大图从被点击缩略图矩形飞行到居中（cubic-bezier .32s），
+  关闭反向飞回（未缩放且缩略图可见时）；图片未加载完 onload 后起飞；翻页 `lb-swap` 轻淡入；
+  过渡时长与 close 清理计时器（320ms）对齐。
+- **Mermaid 自动分色**：第 35 节新增六色循环色盘（流程图节点 `nth-of-type(6n+i)`；
+  default=马卡龙、pixel=M3 tonal、glass=统一半透+iOS 发丝描边循环；各配深色版）。
+  时序图 actor 因 top/bottom 成对 nth 错位，故意保持单色。
+- **验证**：`hugo -D` 构建通过；新访客无 localStorage 截图确认默认 Pixel；
+  三皮肤分色截图核验；FLIP 探针实测开/关中间态均为飞行矩阵；内联脚本 `node --check` 全过。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · 双风格皮肤（Pixel / Liquid Glass）+ Mermaid 皮肤联动 + 灯箱 v2
+
+- **需求**：两套可切换的整站风格（谷歌 Pixel、苹果液体玻璃），各自跟随深浅色；
+  mermaid 图表皮肤跟随风格；灯箱交互重做（原只能点右上角 × 退出）。
+- **风格切换**：`head/custom.html` 内联引导脚本（防闪烁）+
+  `footer/custom.html` 的 `.style-switcher`（运行时搬入侧栏底部）+
+  `custom.scss` 第 33/34 节两套纯变量皮肤。默认风格保持原样。
+- **Mermaid 皮肤**：第 35 节 `--mmd-*` 变量 + `!important` 覆盖 SVG 内联色，
+  三风格 × 深浅色六组配色自动联动，零 JS 改动（主题内置机制原样保留）。
+- **灯箱 v2**（`footer/custom.html` + `custom.scss` 第 5.1 节重写）：
+  滚轮/双击/双指捏合缩放（锚点保持）、拖拽平移（含边界钳制）、
+  单击图片或空白/Esc/下划手势退出、左右滑动切图、底部 −/百分比/+ 工具栏、
+  打开淡入+缩放动画、遮罩毛玻璃、相邻图片预加载、键盘（←→ +− 0 Esc）。
+- **验证**：`hugo -D` 构建通过；无头 Edge 截图矩阵（6 组风格×深浅色 + 三套 mermaid 皮肤）；
+  内联脚本 `node --check` 全过；合成事件探针实测「点切换器→data-style 生效→
+  灯箱打开→点空白退出」链路通过。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-02 · Mermaid 图表显示功能（改用主题内置方案）
+
+- 续接 11-24 中断的任务。核查发现中断前自建的三件套（`_markup` 自定义钩子 +
+  footer ESM 加载器 + `custom.scss` 全套样式）与 **Stack v4.0.3 主题内置 mermaid
+  完全重复**：页面同时加载 ESM 与 UMD 两份 `mermaid@11`。
+- 对照实验：临时移除自定义三件套后，主题钩子（`pre.mermaid` 隐藏防闪烁）+
+  `single.html` 的 `article/components/mermaid` partial 独立渲染成功，且额外提供
+  Expand 全屏缩放、加载动画、深浅色双渲染——功能严格占优。
+- 最终改动收敛为：删除自定义钩子与 footer 加载脚本；`custom.scss` 第 32 节
+  仅保留主题缺失的打印规则（`.mermaid-wrapper` `break-inside: avoid`）。
+- 验证：`hugo -D --gc --destination /tmp/mermaid-final` 构建通过；无头 Edge 实测
+  测试页两张图渲染为 SVG 且带工具栏；首页等无图页面零脚本泄漏；灯箱/进度条等
+  footer 既有功能不受影响。全站 9 篇存量文章（读 Netty in Action、ActorSystem、
+  MapReduce 等）的 ```` ```mermaid ```` 围栏即刻生效。
+- 清理：删除临时测试草稿 `content/post/_tmp-mermaid-test/` 与误生成的 `package-lock.json`。
+- **未提交**：按约定仅修改与验证，commit / push 由用户自行处理。
 
 ### 2026-11-24 · 正文图片支持点击放大（自研灯箱）
 
@@ -773,18 +1029,23 @@ can't evaluate field Locale in type *langs.Language
 
 - [ ] **60 篇文章无 `slug`**：URL 由中文标题生成（percent-encoded，如 `/p/算法-排序/`），
   可读性差、换标题即换 URL。需脚本化补ASCII slug + 同步 `aliases` 保护老URL（改动较大，务必分批）。
-- [ ] **35 篇文章缺 `description`**：列表页摘要靠 `.Summary` 截技术正文，常在代码块中间断掉；分享到微信/微博无摘要。
+- [x] ~~**35 篇文章缺 `description`**~~（2026-12-02 已批量处理）：脚本从正文首个有效段落
+  自动摘录 35 篇写入 YAML front matter（审核清单见工作区《博客description审核清单.md》）。
+  注意：自动摘录质量参差，建议有空逐篇人工润色。
 - [ ] **`精选` 标记与配置错位**：30 篇全在 `categories`，`tags` 中 0 篇；而 `params.toml` 配的是 `taxonomy = "tags"`，
   现在靠 `featured.html` 的回退兜底跑着，删掉回退代码就会静默失效。
 - [ ] **categories / tags 语义重叠**：26 vs 68 个词条中有 **15 个重复**（AI / java / mysql / 架构 / 算法 / 信贷核心…），
   同一内容生成两套归档页（已产生 209 个分类/标签 HTML），SEO 重复。建议明确规则：分类=领域大类，tags=主题/技术栈。
 - [ ] **两篇 MapReduce 近乎重复**：`content/post/2024-07-15-Powerjob/2024-09-10-MapReduce.md` 与
   `content/post/2025-01-01之前的杂项/2024-09-10-MapReduce.md`（diff 后仅差`hashmap`/`HashMap` 大小写与一个 hint 块）。删一篇 + `aliases`。
-- [ ] **og:image 全缺**：`params.toml` 的 `defaultImage.opengraph.enabled = false`；配一张 1200×630 兜底图。
-- [ ] **无 robots.txt**：加 `enableRobotsTXT = true` + `static/robots.txt`（写明 `Sitemap:`）。
-- [ ] **3 篇文章的 `image:` 指向不存在的文件**（构建时会WARN）：
-  `2025-12-25-账务是怎样运行的`、`1连载中/读《设计机器学习应用系统》有感-神经网络与机器学习`、`2025-07-17-状态机`。
-- [ ] **`series` 是死配置**：0 篇文章设置，但 `params.toml` 配了 series widget → 构建 WARN `Widget series not found`。要么补series，要么删 widget。
+- [x] ~~**og:image 全缺**~~（2026-12-02 已处理）：生成 `static/og-default.png`（品牌渐变 1200×630），
+  `defaultImage.opengraph` 启用（`enabled = true` + `src = "og-default.png"`）。
+- [x] ~~**无 robots.txt**~~（2026-12-02 已处理）：`enableRobotsTXT = true` +
+  `layouts/robots.txt` 模板（Hugo 内置模板不含 Sitemap 行，已自定义补上）。
+- [x] ~~**3 篇文章的 `image:` 指向不存在的文件**~~（2026-12-02 复核）：全量扫描 78 篇，
+  失效本地封面引用为 0，台账过时；构建 WARN 已只剩 series 一项（见下）。
+- [x] ~~**`series` 是死配置**~~（2026-12-02 已处理）：删除 homepage 的 series widget，
+  构建 `WARN Widget series not found` 清零。
 
 ### P2 · 代码质量与一致性
 
@@ -800,12 +1061,12 @@ can't evaluate field Locale in type *langs.Language
 - [ ] **死配置**：`params.toml` 的 `[imageProcessing.cover]`（主题 0 引用）、`math = false` 但 `markup.toml` 配了 `$$` passthrough
   （写公式会渲染成裸公式）、`config.toml` 的 `disqusShortname`（v3 遗留）、`params.toml` 里约 70 行未使用评论渠道的空字段。
 - [ ] **配置隐患**：`config/_default/_languages.toml` 写着 `title = "Example Site"`，一旦被改名为 `languages.toml` 启用多语言会生效。建议删除。
-- [ ] **JS 性能**：`footer/custom.html:30-46` 的 scroll 监听无节流，每次事件都读 `scrollHeight`/`clientHeight` 强制重排
-  + 写 `style.width`（还叠了 CSS `transition`），长文滚动掉帧。建议 rAF 包裹 + 缓存尺寸 + resize debounce。
+- [x] ~~**JS 性能**~~（2026-12-02 已处理）：`footer/custom.html` 滚动监听改为
+  rAF 节流（每帧最多一次）+ `maxScroll` 缓存 + resize 150ms 防抖重测。
+- [x] ~~**工程基线（部分）**~~（2026-12-02）：`.gitignore` 已补 `.DS_Store` 并清理存量；
+  仍缺 `.editorconfig` / `.gitattributes` / Dependabot，`assets/jsconfig.json` 本机绝对路径未处理。
 - [ ] **供应链 / 第三方**：`head/custom.html` 从 jsDelivr 拉 JetBrains Mono，两个 `<link rel=stylesheet>` 是**渲染阻塞**且无 SRI；
   `footer/custom.html:10` 不蒜子用协议相对 URL `//`。
-- [ ] **工程基线**：`.gitignore` 漏 `.DS_Store`（当前工作区已有 5 个未跟踪）；缺 `.editorconfig` / `.gitattributes` / Dependabot；
-  `assets/jsconfig.json` 提交了本机绝对路径 `../../../Library/Caches/...`。
 - [ ] **文档失真**：`README.md` 标题仍是 "Hugo Theme Stack Starter Template"，还在教人拉 v3 主题和改 gh-pages 分支；
   `LICENSE` 是主题作者的 MIT，而站点声明 CC BY-NC-SA 4.0（且文章多为公司内部系统设计内容，非商业条款有授权风险）。
 - [ ] （后续新增待办请追加到此处）

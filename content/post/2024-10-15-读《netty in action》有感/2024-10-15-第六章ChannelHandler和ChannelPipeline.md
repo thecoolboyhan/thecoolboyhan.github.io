@@ -6,6 +6,7 @@ tags:
   - java
   - book
   - 读后感
+description: "ChannelHandler下有两个重要的子接口"
 ---
 
 ## 第六章、ChannelHandler和ChannelPipeline

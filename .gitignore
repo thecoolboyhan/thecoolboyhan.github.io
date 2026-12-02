@@ -6,3 +6,5 @@ resources
 
 # Continue 插件本地配置
 /.continue/
+# macOS 目录元数据
+.DS_Store
