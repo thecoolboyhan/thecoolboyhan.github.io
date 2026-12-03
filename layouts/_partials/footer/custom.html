@@ -9,12 +9,13 @@
 </div>
 <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 
-{{/* ===== 视觉风格切换器（默认 / Pixel / 玻璃，配合 head 引导脚本与 custom.scss 第 33/34 节） ===== */}}
+{{/* ===== 视觉风格切换器（默认 / Pixel / 玻璃 / White，配合 head 引导脚本与 custom.scss 第 33/34/40 节） ===== */}}
 <div class="style-switcher" role="radiogroup" aria-label="视觉风格">
     <span class="style-switcher-label">风格</span>
     <button type="button" role="radio" data-style-value="default" aria-checked="true">默认</button>
     <button type="button" role="radio" data-style-value="pixel" aria-checked="false">Pixel</button>
     <button type="button" role="radio" data-style-value="glass" aria-checked="false">玻璃</button>
+    <button type="button" role="radio" data-style-value="white" aria-checked="false">White</button>
 </div>
 
 {{/* ===== 顶部阅读进度条（轨道 + 填充 + 引导光点，样式见 custom.scss 第 17 节，随 data-style 皮肤联动） ===== */}}
@@ -609,10 +610,26 @@
         btns.forEach(function (b) {
             b.addEventListener('click', function () {
                 var v = b.getAttribute('data-style-value');
-                if (v === 'default') { delete root.dataset.style; } else { root.dataset.style = v; }
-                try { localStorage.setItem(KEY, v); } catch (e) {}
-                reflect();
-                document.dispatchEvent(new CustomEvent('styleChange', { detail: { style: v } }));
+                var done = false;
+                var apply = function () {
+                    if (done) return;
+                    done = true;
+                    if (v === 'default') { delete root.dataset.style; } else { root.dataset.style = v; }
+                    try { localStorage.setItem(KEY, v); } catch (e) {}
+                    reflect();
+                    document.dispatchEvent(new CustomEvent('styleChange', { detail: { style: v } }));
+                };
+                /* 切肤擦除转场：复刻 omarchy theme-split-wipe（CSS W50 定义遮罩动画）。
+                   不支持 View Transitions 或 reduced-motion 时直接切换。
+                   ⚠️ 兜底：个别环境（如无头 virtual-time）转场管线不推进、update 回调
+                   被挂起——150ms 后幂等补执行，保证状态切换永不丢失。 */
+                if (document.startViewTransition &&
+                    !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    document.startViewTransition(apply);
+                    setTimeout(apply, 150);
+                } else {
+                    apply();
+                }
             });
         });
 

@@ -1,0 +1,351 @@
+{{- /* ===== White 主题专属：首页 hero（像素场背景 + 打字机）+ 精选横向轮（layouts/home.html 引用） =====
+     DOM 常驻，非 white 皮肤由 CSS 隐藏（white.scss W44） */ -}}
+{{- $site := .Site -}}
+{{- $desc := default (default $site.Params.description ($site.Params.sidebar).subtitle) "" -}}
+{{- /* 精选文章：与 featured widget 同源（tags/categories 的「精选」词条），时间倒序取 10 篇 */ -}}
+{{- $termPage := false -}}
+{{- range slice "tags" "categories" -}}
+    {{- if not $termPage -}}
+        {{- with index $site.Taxonomies . -}}
+            {{- range .ByCount -}}
+                {{- if or (eq (lower .Name) "精选") (and .Page (eq (lower .Page.Title) "精选")) -}}
+                    {{- $termPage = .Page -}}
+                {{- end -}}
+            {{- end -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+{{- $pages := slice -}}
+{{- $termLink := "" -}}
+{{- if $termPage -}}
+    {{- $pages = first 10 ($termPage.Pages.ByDate.Reverse) -}}
+    {{- $termLink = $termPage.RelPermalink -}}
+{{- end -}}
+
+<section class="white-hero" id="white-hero">
+    <div class="wh-field" aria-hidden="true"><canvas id="wh-field-canvas"></canvas></div>
+    <div class="wh-inner">
+        <a class="wh-chip" href="{{ .RelPermalink }}#article-list">
+            <span>一个 Java 工程师的笔记仓库 · 向下滚动开始阅读</span>
+        </a>
+        <svg class="wh-wordmark" viewBox="0 0 11 5" role="img" aria-label="HAN 像素字标" width="352" height="160">
+        <rect x="0" y="0" width="1" height="1" style="--d:0"/>
+        <rect x="2" y="0" width="1" height="1" style="--d:2"/>
+        <rect x="0" y="1" width="1" height="1" style="--d:1"/>
+        <rect x="2" y="1" width="1" height="1" style="--d:3"/>
+        <rect x="0" y="2" width="1" height="1" style="--d:2"/>
+        <rect x="1" y="2" width="1" height="1" style="--d:3"/>
+        <rect x="2" y="2" width="1" height="1" style="--d:4"/>
+        <rect x="0" y="3" width="1" height="1" style="--d:3"/>
+        <rect x="2" y="3" width="1" height="1" style="--d:5"/>
+        <rect x="0" y="4" width="1" height="1" style="--d:4"/>
+        <rect x="2" y="4" width="1" height="1" style="--d:6"/>
+        <rect x="5" y="0" width="1" height="1" style="--d:5"/>
+        <rect x="4" y="1" width="1" height="1" style="--d:5"/>
+        <rect x="6" y="1" width="1" height="1" style="--d:7"/>
+        <rect x="4" y="2" width="1" height="1" style="--d:6"/>
+        <rect x="5" y="2" width="1" height="1" style="--d:7"/>
+        <rect x="6" y="2" width="1" height="1" style="--d:8"/>
+        <rect x="4" y="3" width="1" height="1" style="--d:7"/>
+        <rect x="6" y="3" width="1" height="1" style="--d:9"/>
+        <rect x="4" y="4" width="1" height="1" style="--d:8"/>
+        <rect x="6" y="4" width="1" height="1" style="--d:10"/>
+        <rect x="8" y="0" width="1" height="1" style="--d:8"/>
+        <rect x="10" y="0" width="1" height="1" style="--d:10"/>
+        <rect x="8" y="1" width="1" height="1" style="--d:9"/>
+        <rect x="9" y="1" width="1" height="1" style="--d:10"/>
+        <rect x="10" y="1" width="1" height="1" style="--d:11"/>
+        <rect x="8" y="2" width="1" height="1" style="--d:10"/>
+        <rect x="9" y="2" width="1" height="1" style="--d:11"/>
+        <rect x="10" y="2" width="1" height="1" style="--d:12"/>
+        <rect x="8" y="3" width="1" height="1" style="--d:11"/>
+        <rect x="10" y="3" width="1" height="1" style="--d:13"/>
+        <rect x="8" y="4" width="1" height="1" style="--d:12"/>
+        <rect x="10" y="4" width="1" height="1" style="--d:14"/>
+        </svg>
+        <h1 class="wh-title"><span class="wh-typed" data-text="你好，我是韩永发"></span><span class="wh-caret" aria-hidden="true"></span></h1>
+        <p class="wh-sub">
+            {{- $desc -}}
+        </p>
+        <div class="wh-ctas">
+            <a class="wh-btn wh-btn-solid" href="#article-list">开始阅读</a>
+            <a class="wh-btn wh-btn-line" href="/links/">开源项目</a>
+        </div>
+    </div>
+</section>
+
+{{- if $pages -}}
+<section class="white-rail" id="white-rail">
+    <div class="wh-rail-head">
+        <h2 class="wh-rail-title">精选文章</h2>
+        {{- if $termLink }}
+        <a class="wh-rail-more" href="{{ $termLink }}">查看全部 <span aria-hidden="true">→</span></a>
+        {{- end }}
+    </div>
+    <div class="wh-rail-body">
+    <button type="button" class="wh-rail-btn wh-rail-btn-prev" data-dir="-1" aria-label="向左浏览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+    <button type="button" class="wh-rail-btn wh-rail-btn-next" data-dir="1" aria-label="向右浏览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="wh-rail-scroll" role="list">
+        {{- range $page := $pages }}
+        {{- $img := partial "helper/image" (dict "Image" $page.Params.image "Resources" $page.Resources "Context" $page) }}
+        {{- $thumb := "" }}
+        {{- if $img }}
+            {{- if $img.Resource }}
+                {{- $thumb = ($img.Resource.Resize "640x webp q70").RelPermalink }}
+            {{- else }}
+                {{- $thumb = $img.Permalink }}
+            {{- end }}
+        {{- end }}
+        <a class="wh-card" role="listitem" href="{{ $page.RelPermalink }}" title="{{ $page.Title }}">
+            <figure>
+                {{- if $thumb }}
+                <img src="{{ $thumb }}" width="640" alt="{{ $page.Title }}" loading="lazy">
+                {{- end }}
+                <figcaption>
+                    <span class="wh-card-title">{{ $page.Title }}</span>
+                    <span class="wh-card-meta">{{ $page.Date.Format "2006-01-02" }} · {{ $page.ReadingTime }} 分钟</span>
+                </figcaption>
+            </figure>
+        </a>
+        {{- end }}
+    </div>
+    </div>{{/* wh-rail-body */}}
+    <div class="wh-rail-track" aria-hidden="true"><div class="wh-rail-fill" id="wh-rail-fill"></div></div>
+</section>
+{{- end }}
+
+{{- /* White 主题交互：像素场背景 / 打字机标题 / 轮播拖拽+按钮+进度条 / hover 聚焦变暗 / 滚动浮现 / 顶栏滚动态
+       仅在 data-style=white 时启用；prefers-reduced-motion 下全部静态降级 */ -}}
+<script>
+(function () {
+    if (document.documentElement.dataset.style !== 'white') return;
+    var reduce = false;
+    try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+    /* ---- 像素场背景（omarchy --t-field 色阶：dim #c3c3c3 / mid #9c9c9c / lit #6e6e6e / hi #fff） ---- */
+    var hero = document.getElementById('white-hero');
+    var canvas = document.getElementById('wh-field-canvas');
+    if (hero && canvas && canvas.getContext) {
+        var ctx = canvas.getContext('2d');
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var cell = 9, cols = 0, rows = 0, stars = [], comet = null, rafId = 0, visible = true;
+        var RAMP = ['rgba(156,156,156,0.55)', 'rgba(195,195,195,0.8)', 'rgba(255,255,255,0.95)'];
+        var build = function () {
+            var w = hero.clientWidth, h = hero.clientHeight;
+            cell = Math.max(7, Math.min(12, Math.round(w / 81)));
+            cols = Math.ceil(w / cell); rows = Math.ceil(h / cell);
+            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+            canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            stars = [];
+            for (var y = 0; y < rows; y++) {
+                for (var x = 0; x < cols; x++) {
+                    if (Math.random() < 0.055) {
+                        stars.push({ x: x, y: y, p: Math.random() * Math.PI * 2,
+                            s: 0.15 + Math.random() * 0.5, a: 0.35 + Math.random() * 0.65,
+                            c: Math.random() < 0.12 ? 2 : (Math.random() < 0.5 ? 1 : 0) });
+                    }
+                }
+            }
+        };
+        var draw = function (t) {
+            ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+            var i, st, b;
+            for (i = 0; i < stars.length; i++) {
+                st = stars[i];
+                b = reduce ? st.a : st.a * (0.55 + 0.45 * Math.sin(t * 0.001 * st.s + st.p));
+                if (b <= 0.04) continue;
+                ctx.globalAlpha = Math.min(1, b);
+                ctx.fillStyle = RAMP[st.c];
+                ctx.fillRect(st.x * cell, st.y * cell, cell - 1, cell - 1);
+            }
+            /* 彗星：偶发的像素拖尾，呼应「技术成长轨迹」 */
+            if (!reduce) {
+                if (!comet && Math.random() < 0.0035 && stars.length) {
+                    comet = { x: Math.random() * cols, y: Math.floor(Math.random() * rows), v: 0.06 + Math.random() * 0.05, life: 60 + Math.random() * 50 };
+                }
+                if (comet) {
+                    comet.x += comet.v; comet.life -= 1;
+                    var cx = Math.floor(comet.x);
+                    for (i = 0; i < 4; i++) {
+                        var tx = cx - i;
+                        if (tx < 0 || tx >= cols) break;
+                        ctx.globalAlpha = Math.max(0, (4 - i) / 4) * 0.9;
+                        ctx.fillStyle = i === 0 ? '#565656' : '#9c9c9c';
+                        ctx.fillRect(tx * cell, comet.y * cell, cell - 1, cell - 1);
+                    }
+                    if (comet.life <= 0 || comet.x > cols) comet = null;
+                }
+            }
+            ctx.globalAlpha = 1;
+        };
+        var loop = function (t) { draw(t); rafId = requestAnimationFrame(loop); };
+        var start = function () { if (!rafId && !reduce && visible) rafId = requestAnimationFrame(loop); };
+        var stop = function () { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } };
+        build(); draw(0);
+        if (!reduce) {
+            start();
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver(function (es) {
+                    visible = es[0].isIntersecting;
+                    if (visible) start(); else stop();
+                }, { threshold: 0 }).observe(hero);
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) stop(); else start();
+            });
+        }
+        var rt = null;
+        window.addEventListener('resize', function () {
+            clearTimeout(rt);
+            rt = setTimeout(function () { build(); draw(performance.now()); }, 200);
+        });
+    }
+
+    /* ---- 字标 hover 斜波重绘 / 移出反向重绘（W51） ---- */
+    var mark = document.querySelector('.wh-wordmark');
+    if (mark && !reduce) {
+        mark.addEventListener('pointerenter', function () { mark.classList.remove('is-back'); });
+        mark.addEventListener('pointerleave', function () {
+            /* 重启动画：先摘类再强制回流，反向斜波点亮一次 */
+            mark.classList.remove('is-back');
+            void mark.getBoundingClientRect();
+            mark.classList.add('is-back');
+        });
+    }
+
+    /* ---- 打字机标题 ---- */
+    var typed = document.querySelector('.wh-typed');
+    if (typed) {
+        var txt = typed.getAttribute('data-text') || '';
+        if (reduce) { typed.textContent = txt; }
+        else {
+            var i = 0;
+            var tick = function () {
+                typed.textContent = txt.slice(0, ++i);
+                if (i < txt.length) setTimeout(tick, 65);
+            };
+            setTimeout(tick, 450);
+        }
+    }
+
+    /* ---- 轮播：拖拽 + 左右按钮 + 进度条 ---- */
+    var scroll = document.querySelector('.wh-rail-scroll');
+    var fill = document.getElementById('wh-rail-fill');
+    if (scroll) {
+        var update = function () {
+            if (fill) {
+                var max = scroll.scrollWidth - scroll.clientWidth;
+                fill.style.width = max > 0 ? Math.min(100, scroll.scrollLeft / max * 100) + '%' : '100%';
+            }
+            var mx = scroll.scrollWidth - scroll.clientWidth;
+            btns.forEach(function (b) {
+                var d = +b.getAttribute('data-dir');
+                b.disabled = d < 0 ? scroll.scrollLeft <= 2 : scroll.scrollLeft >= mx - 2;
+            });
+        };
+        var btns = Array.prototype.slice.call(document.querySelectorAll('.wh-rail-btn'));
+        var step = function () {
+            var card = scroll.querySelector('.wh-card');
+            return card ? card.getBoundingClientRect().width + 16 : 436;
+        };
+        btns.forEach(function (b) {
+            b.addEventListener('click', function () {
+                scroll.scrollBy({ left: (+b.getAttribute('data-dir')) * step(), behavior: reduce ? 'instant' : 'smooth' });
+            });
+        });
+        scroll.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        update();
+
+        var down = false, sx = 0, sl = 0, moved = 0;
+        scroll.addEventListener('pointerdown', function (e) {
+            down = true; sx = e.clientX; sl = scroll.scrollLeft; moved = 0;
+            scroll.classList.add('is-grabbing');
+        });
+        scroll.addEventListener('pointermove', function (e) {
+            if (!down) return;
+            var d = e.clientX - sx;
+            if (Math.abs(d) > moved) moved = Math.abs(d);
+            scroll.scrollLeft = sl - d;
+        });
+        var up = function () { down = false; scroll.classList.remove('is-grabbing'); };
+        scroll.addEventListener('pointerup', up);
+        scroll.addEventListener('pointercancel', up);
+        scroll.addEventListener('click', function (e) {
+            if (moved > 6) e.preventDefault();
+        }, true);
+
+        /* 进度条反向拖拽 */
+        if (fill && fill.parentElement) {
+            var track = fill.parentElement;
+            var jump = function (e) {
+                var r = track.getBoundingClientRect();
+                var ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+                var max = scroll.scrollWidth - scroll.clientWidth;
+                scroll.scrollTo({ left: max * ratio, behavior: reduce ? 'instant' : 'smooth' });
+            };
+            var tdown = false;
+            track.addEventListener('pointerdown', function (e) { tdown = true; jump(e); });
+            track.addEventListener('pointermove', function (e) { if (tdown) jump(e); });
+            track.addEventListener('pointerup', function () { tdown = false; });
+            track.addEventListener('pointercancel', function () { tdown = false; });
+        }
+
+        /* hover 聚焦：其余卡变暗（reduced-motion 不启用） */
+        if (!reduce) {
+            var cards = scroll.querySelectorAll('.wh-card');
+            scroll.addEventListener('pointerover', function (e) {
+                var c = e.target.closest ? e.target.closest('.wh-card') : null;
+                if (!c) return;
+                for (var k = 0; k < cards.length; k++) {
+                    if (cards[k] !== c) cards[k].classList.add('is-dim');
+                    else cards[k].classList.remove('is-dim');
+                }
+                c.classList.add('is-active');
+            });
+            scroll.addEventListener('pointerleave', function () {
+                for (var k = 0; k < cards.length; k++) {
+                    cards[k].classList.remove('is-dim');
+                    cards[k].classList.remove('is-active');
+                }
+            });
+        }
+    }
+
+    /* ---- 顶栏滚动态（原作 nav-past-hero 语言：滚动后描边加重） ---- */
+    var nav = document.querySelector('.left-sidebar');
+    if (nav) {
+        var onScroll = function () {
+            var past = window.scrollY > 40;
+            if (past !== (nav.dataset.scrolled === '1')) nav.dataset.scrolled = past ? '1' : '0';
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
+    /* ---- 滚动浮现 ---- */
+    var revTargets = document.querySelectorAll('.article-list article, .white-rail-head, .wh-card');
+    var rev = Array.prototype.slice.call(revTargets);
+    for (var k = 0; k < rev.length; k++) rev[k].classList.add('wh-reveal');
+    if (!rev.length) return;
+    if (reduce || !('IntersectionObserver' in window)) {
+        for (var k = 0; k < rev.length; k++) rev[k].classList.add('wh-shown');
+        return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+            if (en.isIntersecting) { en.target.classList.add('wh-shown'); io.unobserve(en.target); }
+        });
+    }, { threshold: 0.12 });
+    for (var k = 0; k < rev.length; k++) io.observe(rev[k]);
+    /* 兜底：IO 未触发（异常环境/可访问性保险）时 2.6s 后全部显形 */
+    setTimeout(function () {
+        for (var k = 0; k < rev.length; k++) rev[k].classList.add('wh-shown');
+    }, 2600);
+})();
+</script>

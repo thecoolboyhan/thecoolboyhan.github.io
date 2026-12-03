@@ -1,0 +1,19 @@
+{{ define "main" }}
+    {{- $paginator := partial "helper/paginator.html" . -}}
+
+    {{- /* White 主题专属 hero + 精选轮（其他皮肤由 CSS 隐藏，见 white.scss W44） */ -}}
+    {{- partial "white/hero.html" . -}}
+
+    <section class="article-list" id="article-list">
+        {{ range $index, $element := $paginator.Pages }}
+            {{ partial "article-list/default" . }}
+        {{ end }}
+    </section>
+
+    {{- partial "pagination.html" . -}}
+    {{- partial "footer/footer" . -}}
+{{ end }}
+
+{{ define "right-sidebar" }}
+    {{ partial "sidebar/right.html" (dict "Context" . "Scope" "homepage") }}
+{{ end }}

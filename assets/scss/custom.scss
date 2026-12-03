@@ -2046,3 +2046,9 @@ html[data-style="glass"][data-scheme="dark"] .toc-slider-widget {
     --toc-marker-bg: transparent;
     --toc-marker-ring: rgba(150, 180, 255, 0.55);
 }
+
+/* ============================================================================
+ * 40-42. White 主题（omarchy.org white 复刻）——已独立成文件
+ *        实现全部迁移至 assets/scss/white.scss，本文件末尾统一引入
+ * ==========================================================================*/
+@import "white.scss";

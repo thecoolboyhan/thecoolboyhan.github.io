@@ -1,0 +1,1890 @@
+/* ============================================================================
+ * White 主题独立样式（omarchy.org [data-theme=white] 整套复刻）
+ * ----------------------------------------------------------------------------
+ * 本文件由 custom.scss 末尾 @import 引入（编译顺序靠后，同权重规则天然压过主题）。
+ * 作用域纪律：所有规则一律限定在 html[data-style="white"] 之下，
+ * 默认 / Pixel / 玻璃三套皮肤与未选皮肤访客完全不受影响。
+ *
+ * 章节：
+ *   W40 White 主题令牌与基础重排（token + 骨架 + 组件，原 custom.scss 第 40 节迁入）
+ *   W41 White Mermaid 灰盘（原第 41 节迁入）
+ *   W42 White 动效/打印回退（原第 42 节迁入）
+ *   W43+ 独立主题化扩展（顶栏布局 / hero / 精选轮 / 动效，见下方新增）
+ * ==========================================================================*/
+
+/* ============================================================================
+ * 40. White 纸墨终端风（复刻 omarchy.org 的 [data-theme=white] 皮肤）
+ * <html data-style="white">，配合第 36 节切换器。三大特征：
+ *   ① 极简单色灰阶：白 #fff / 纸灰 #f5f5f5 / 发丝线 #e8e8e8，品牌色 #6e6e6e 零饱和
+ *   ② 全站等宽正文：body/正文 = JetBrains Mono（原作连 body 都是 mono），
+ *      标题/侧栏站名 = Geist Variable，字距收紧 -.01em
+ *   ③ 形状纪律：圆角全零、1px 细边框 + hairline 环形阴影、hover 只换边框色
+ * 仅浅色（2026-12-03 用户确认跟随原作）：深浅两种 data-scheme 都强制纸面 token，
+ * 代码高亮、目录胶囊、进度条、Mermaid、切换器全链路灰阶联动（见 40.2-40.6 与 41 节）。
+ * ==========================================================================*/
+
+/* ---- 40.1 设计令牌：整段照抄原作 [data-theme=white] 的 --t-* 值 ---- */
+html[data-style="white"] {
+    color-scheme: light;
+
+    --body-background: #fff;               /* --t-bg */
+    --card-background: #fff;               /* --t-surface */
+    --card-background-selected: #f5f5f5;   /* --t-surface-2 / --t-border-subtle 家族 */
+    --body-text-color: #383838;            /* --t-text-secondary */
+    --card-text-color-main: #000;          /* --t-text */
+    --card-text-color-secondary: #383838;  /* --t-text-secondary */
+    --card-text-color-tertiary: #4a4a4a;   /* --t-text-muted */
+    --card-separator-color: #e8e8e8;       /* --t-border-subtle（全站骨架线） */
+
+    --accent-color: #6e6e6e;               /* --t-brand（强调色完全去彩） */
+    --accent-color-darker: #565656;        /* --t-field-hover */
+    --accent-color-text: #fff;             /* --t-brand-ink */
+    --brand-gradient: none;                /* 渐变条在单色世界里不存在 */
+
+    /* 形状：圆角全零（原作 --radius-sm/md/lg/xl/4xl: 0px） */
+    --card-border-radius: 0;
+    --tag-border-radius: 0;
+
+    /* 原作 --t-elevation / --t-elevation-hover：1px 内环 + 极淡投影 */
+    --shadow-l1: 0 0 0 1px oklch(0% 0 0 / 0.06), 0 1px 3px oklch(0% 0 0 / 0.05),
+        0 4px 10px -4px oklch(0% 0 0 / 0.05);
+    --shadow-l2: 0 0 0 1px oklch(0% 0 0 / 0.09), 0 1px 3px oklch(0% 0 0 / 0.07),
+        0 4px 10px -4px oklch(0% 0 0 / 0.08);
+
+    /* 标题左竖条去掉（原作标题素面），引用块 = 2px 品牌灰左线、无底色 */
+    --heading-border-size: 0;
+    --blockquote-border-size: 2px;
+    --blockquote-background-color: transparent;
+
+    /* 字体：正文等宽、标题无衬线（原作 body=font-mono, h1-h6=font-sans） */
+    --base-font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Sarasa Mono SC",
+        var(--sys-font-family), "PingFang SC", "Noto Sans SC", sans-serif;
+    --article-font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Sarasa Mono SC",
+        var(--sys-font-family), "PingFang SC", "Noto Sans SC", sans-serif;
+    --code-font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Sarasa Mono SC",
+        "Menlo", "Consolas", "Courier New", monospace;
+    --w-font-family: "Geist Variable", "Inter", var(--sys-font-family),
+        "PingFang SC", "Noto Sans SC", sans-serif;
+
+    /* 原作 .prose：15px / 1.65 / 栏宽 48rem（1rem=10px 换算见文件头纪律） */
+    --article-font-size: 1.5rem;
+    --article-line-height: 1.65;
+    --article-image-height: 20rem;
+
+    /* 代码与表格：纸灰底、黑字、发丝线 */
+    --inline-code-bg: #f5f5f5;             /* 原作 code 底 = --t-surface-2 */
+    --inline-code-color: #000;
+    --pre-background-color: #f5f5f5;       /* 原作 pre 底 = --t-bg-deep(#f5f5f5) */
+    --pre-text-color: #000;
+    --code-background-color: #f5f5f5;
+    --code-text-color: #000;
+    --table-border-color: #e8e8e8;         /* 原作 th/td 边框 = border-subtle */
+    --tr-even-background-color: #f5f5f5;
+    --table-head-bg: #f5f5f5;
+    --table-hover-bg: rgba(0, 0, 0, 0.03);
+
+    /* 目录胶囊：全透明底 + 黑灰描边（形状纪律 → 直角） */
+    --toc-marker-bg: transparent;
+    --toc-marker-ring: rgba(0, 0, 0, 0.45);
+    --toc-marked-color: #000;              /* 选中行不红——单色世界用纯黑加粗表达 */
+
+    /* 深色模式同样留在纸面上：整套 token 原样重复（仅浅色承诺的落地） */
+    &[data-scheme="dark"] {
+        color-scheme: light;
+        --body-background: #fff;
+        --card-background: #fff;
+        --card-background-selected: #f5f5f5;
+        --body-text-color: #383838;
+        --card-text-color-main: #000;
+        --card-text-color-secondary: #383838;
+        --card-text-color-tertiary: #4a4a4a;
+        --card-separator-color: #e8e8e8;
+        --accent-color: #6e6e6e;
+        --accent-color-darker: #565656;
+        --accent-color-text: #fff;
+        --inline-code-bg: #f5f5f5;
+        --inline-code-color: #000;
+        --pre-background-color: #f5f5f5;
+        --pre-text-color: #000;
+        --code-background-color: #f5f5f5;
+        --code-text-color: #000;
+        --table-border-color: #e8e8e8;
+        --tr-even-background-color: #f5f5f5;
+        --table-head-bg: #f5f5f5;
+        --table-hover-bg: rgba(0, 0, 0, 0.03);
+        --toc-marker-bg: transparent;
+        --toc-marker-ring: rgba(0, 0, 0, 0.45);
+        --toc-marked-color: #000;
+        --blockquote-background-color: transparent;
+        --mmd-node-fill: #f5f5f5;
+        --mmd-node-stroke: #4a4a4a;
+        --mmd-node-text: #000;
+        --mmd-edge: #6e6e6e;
+        --mmd-edge-label-bg: #fff;
+        --mmd-cluster-fill: rgba(0, 0, 0, 0.04);
+        --mermaid-modal-bg: #fff;
+        --mermaid-modal-content-bg: #fff;
+        --mermaid-modal-btn-bg: #f5f5f5;
+        --mermaid-modal-btn-hover: #e8e8e8;
+        --mermaid-toolbar-btn-bg: #f5f5f5;
+        --mermaid-toolbar-btn-text: #383838;
+    }
+}
+
+/* ---- 40.2 页面骨架：细边框取代浮起阴影、hover 只换边框色（原作卡片语言） ---- */
+html[data-style="white"] {
+    /* 选中态 = 原作 --t-selection: silver */
+    ::selection {
+        background: silver;
+        color: #000;
+    }
+
+    /* 原作 body=font-mono：第 1 节把 body 直写成系统栈，这里必须同元素压回等宽 */
+    body {
+        font-family: var(--base-font-family);
+    }
+
+    /* 全站滚动条：原作 --t-scroll-thumb:#0000002e 细滑块 */
+    body {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+    }
+    body::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    body::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.18);
+        &:hover { background: #565656; }
+        &:active { background: #3c3c3c; }
+    }
+    ::-webkit-scrollbar-thumb {
+        background: rgba(0, 0, 0, 0.18);
+    }
+
+    /* 顶栏品牌渐变条 → 纯黑实心条（原作 hdr token --t-hdr-surface:#000 的致敬） */
+    .site-brand-line {
+        background: #000;
+        height: 4px;
+    }
+
+    /* ---- 左栏站名牌：Geist 粗标题 + 终端光标（原作 hero 光标 1.1s step-end 闪烁） ---- */
+    .site-name {
+        font-family: var(--w-font-family);
+        letter-spacing: -0.02em;
+
+        a::after {
+            content: "";
+            display: inline-block;
+            width: 0.45em;
+            height: 0.95em;
+            margin-left: 0.14em;
+            background: #000;
+            vertical-align: -0.08em;
+            animation: white-caret 1.1s step-end infinite;
+        }
+    }
+    .site-description {
+        font-family: var(--article-font-family);
+    }
+    .site-avatar img,
+    .site-avatar,
+    .sidebar header .site-avatar .site-logo {
+        border-radius: 0;
+    }
+    .sidebar header .site-avatar .emoji {
+        border-radius: 0;
+    }
+    .site-avatar img {
+        box-shadow: none;
+        outline: 1px solid rgba(0, 0, 0, 0.1);
+        outline-offset: -1px;
+    }
+
+    /* 侧栏菜单：hover 纸灰底（原作 nav a hover:bg-surface-2），选中纯黑加重 */
+    #main-menu .menu > li > a {
+        border-radius: 0;
+        font-family: var(--article-font-family);
+        transition: background-color 0.15s ease-out;
+    }
+    .widget.menu > ul > li.active a {
+        background: #f5f5f5;
+        color: #000;
+        font-weight: 700;
+    }
+    @media (hover: hover) {
+        .widget.menu > ul > li > a:hover {
+            background: #f5f5f5;
+        }
+    }
+}
+@keyframes white-caret {
+    0%, 50% { opacity: 1; }
+    50.01%, 100% { opacity: 0; }
+}
+
+/* ---- 40.3 卡片与小部件：发丝描边（原作 border border-border-subtle bg-surface） ---- */
+html[data-style="white"] {
+    .widget,
+    .article-list article,
+    .article-page .main-article,
+    .archives-group,
+    .pagination,
+    .featured-card,
+    .opengraph {
+        border: 1px solid #e8e8e8;
+    }
+    article,
+    aside.widget,
+    section.widget,
+    .featured-card {
+        border-radius: 0;
+    }
+
+    /* 列表卡片 hover：边框转银（原作 hover:border-border-strong → silver），不浮起 */
+    .article-list article:hover {
+        transform: none;
+        box-shadow: var(--shadow-l1);
+        border-color: silver;
+    }
+    @media (hover: hover) {
+        .featured-card:hover {
+            border-color: #000;
+        }
+    }
+}
+
+/* ---- 40.4 文章列表重排：图上文下 + 灰阶标签 + Geist 标题 + 等宽元信息 ---- */
+html[data-style="white"] {
+    .article-list article .article-header {
+        flex-direction: column;
+    }
+    .article-list article .article-image {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        img {
+            height: var(--article-image-height);
+            transition: opacity 0.15s ease-out;
+            outline: 1px solid rgba(0, 0, 0, 0.1);
+            outline-offset: -1px;
+        }
+    }
+    .article-list article:hover .article-image img {
+        transform: none;       /* 不放大，原作 hover 只是边框呼吸 */
+        opacity: 0.9;
+    }
+    .article-details {
+        padding: 1.8rem 2rem;
+        gap: 0.8rem;
+        justify-content: flex-start;
+    }
+    .article-title {
+        font-family: var(--w-font-family);
+        font-weight: 600;
+        font-size: 1.7rem;
+        letter-spacing: -0.01em;
+        a {
+            color: #000;
+            text-decoration: none;
+        }
+    }
+    .article-subtitle {
+        font-size: 1.4rem;
+        line-height: 1.6;
+        color: #383838;
+    }
+    .article-meta,
+    .article-time--published,
+    .article-time--reading,
+    .article-description {
+        font-family: var(--article-font-family);
+        color: #4a4a4a;
+        text-transform: none;
+        font-size: 1.2rem;
+    }
+    .article-meta .article-time i,
+    .article-meta svg,
+    .icon-tabler {
+        color: #4a4a4a;
+    }
+
+    /* 分类/标签 chip：原作直角细边框小标签（覆盖文章 front matter 的内联彩底） */
+    .article-category a,
+    .article-tags a {
+        background-color: #f5f5f5 !important;
+        color: #383838 !important;
+        border: 1px solid #e8e8e8;
+        border-radius: 0;
+        padding: 0.3rem 1rem;
+        font-size: 1.2rem;
+        font-family: var(--article-font-family);
+        transition: border-color 0.15s ease-out, color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        .article-category a:hover,
+        .article-tags a:hover {
+            border-color: #000;
+            color: #000 !important;
+        }
+    }
+}
+
+/* ---- 40.5 正文 prose：等宽流 + 下划线链 + 发丝分隔（原作 .prose 规格） ---- */
+html[data-style="white"] {
+    .article-content {
+        font-size: var(--article-font-size);
+        line-height: var(--article-line-height);
+
+        :is(p, ul, ol, dl, h1, h2, h3, h4, blockquote, hr, pre, table, figure,
+            img, video, iframe):not(.center) {
+            /* 原作 --measure:48rem（16px 基准=768px）；本站 1rem=10px → 76.8rem */
+            max-width: 76.8rem;
+        }
+
+        :is(h1, h2, h3, h4, h5, h6) {
+            font-family: var(--w-font-family);
+            color: #000;
+            letter-spacing: -0.01em;
+            margin: 2em 0 0.6em;
+            font-weight: 600;
+        }
+        h1 { font-size: 2.2rem; }
+        h2 { font-size: 2rem; }
+        h3 { font-size: 1.65rem; }
+        h4 { font-size: 1.5rem; }
+
+        /* 链接：原作正文链就是黑字 + 银灰下划线，hover 换色不换形 */
+        a {
+            color: #000;
+            text-decoration: underline;
+            text-decoration-color: silver;
+            text-underline-offset: 3px;
+            transition: text-decoration-color 0.15s ease-out;
+            &:hover {
+                text-decoration-color: #6e6e6e;
+            }
+        }
+
+        /* 列表符号：原作 ul = square 方块 */
+        ul { list-style-type: square; }
+        li::marker { color: #4a4a4a; }
+
+        blockquote {
+            border-left-color: #6e6e6e;
+            color: #4a4a4a;
+            font-style: normal;
+            background: transparent;
+            padding: 0.25em 0 0.25em 1.4em;
+            > :last-child { margin-bottom: 0; }
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #e8e8e8;
+            margin: 2em 0;
+            background: transparent;
+        }
+
+        /* 行内代码：surface-2 底黑字（覆盖全站玫红） */
+        :is(code, kbd) {
+            font-family: var(--code-font-family);
+            background: #f5f5f5;
+            color: #000;
+            border-radius: 0;
+        }
+
+        figure img {
+            outline: 1px solid rgba(0, 0, 0, 0.1);
+            outline-offset: -1px;
+        }
+        figcaption {
+            font-size: 1.3rem;
+            color: #4a4a4a;
+        }
+
+        /* 表格：原作 th 无衬线、单元格发丝线（表头底色变量已切 #f5f5f5） */
+        table { font-size: 1.35rem; }
+        th {
+            font-family: var(--w-font-family);
+            color: #000;
+        }
+    }
+
+    /* ---- 代码块容器（chroma 高亮底与描边在 dark token 里也要纸面化） ---- */
+    .article-content pre,
+    .article-content .highlight,
+    .article-content .highlight-wrapper,
+    .article-content .chroma {
+        background-color: #f5f5f5;
+        border-radius: 0;
+    }
+    .article-content pre {
+        border: 1px solid #e8e8e8;
+        box-shadow: none;
+    }
+
+    /* 高亮行黄色 → 纸灰（chroma .hl） */
+    .chroma .hl {
+        background-color: #e8e8e8;
+    }
+
+    /* ---- 代码语法色：全站最重的覆盖点。theme 的 [data-scheme=dark] .chroma .xx
+       达 (0,3,x)，此处用双属性选择器压过它，令深浅两种模式下语法色都留在纸面灰阶 ---- */
+    &[data-scheme="dark"] .chroma,
+    &[data-scheme="light"] .chroma {
+        color: #000;
+        background-color: #f5f5f5;
+
+        :is(.c, .ch, .cm, .c1, .cs) { color: #4a4a4a; font-style: normal; }
+        :is(.k, .kc, .kd, .kn, .kp, .kr, .kt) { color: #000; font-weight: 700; }
+        :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .sr, .s1, .ss) {
+            color: #383838;
+        }
+        :is(.m, .mf, .mh, .mi, .mo) { color: #383838; }
+        :is(.nf, .fm) { color: #000; }
+        :is(.nc, .ne, .nn) { color: #000; font-weight: 700; }
+        :is(.na, .nb, .bp, .nx, .py) { color: #202020; }
+        :is(.nt) { color: #000; }
+        :is(.o, .ow, .p, .po) { color: #4a4a4a; }
+        :is(.gd) { color: #000; text-decoration: line-through; }
+        :is(.gi) { color: #000; font-weight: 700; }
+        .gh, .gu { color: #000; }
+        .err { color: #000; border: 1px solid silver; }
+        .hl { background-color: #e8e8e8; }
+    }
+
+    /* 提示框（hint shortcode）：彩色底 → 纸灰系三档 */
+    .article-content :is(.hint, details.hint) {
+        border-left-color: #6e6e6e;
+        background: #f5f5f5;
+        border-radius: 0;
+        border: 1px solid #e8e8e8;
+        border-left: 2px solid #6e6e6e;
+    }
+
+    /* 语义着色（text-red/blue/yellow… 全站文章大量在用的正文强调色）
+       在单色世界里重映射：核心=纯黑加粗，风险=黑+下划线，其余=深灰 */
+    .text-red { color: #000; text-decoration: underline; text-decoration-color: #000; }
+    .text-yellow { color: #383838; }
+    .text-blue { color: #000; font-weight: 700; }
+    .text-green { color: #383838; font-weight: 700; }
+    .text-orange { color: #383838; }
+    .text-purple { color: #4a4a4a; }
+    .text-cyan { color: #383838; }
+
+    /* 阅读进度条：原作 watch rail——2px 轨道 + 品牌色（此处纯黑）实心条 */
+    .reading-progress-track {
+        height: 2px;
+        background: rgba(0, 0, 0, 0.08);
+
+        .reading-progress-bar {
+            background: #000;
+            &::before { animation: none; opacity: 0; }
+            &::after { display: none; }
+        }
+    }
+
+    /* 目录胶囊：widget 级再写一遍变量——第 39 节把 --toc-marker-bg / --toc-marked-color
+       直接挂在 .toc-slider-widget 元素上（含深色态），祖先层赋值压不过元素自身声明，
+       必须同元素覆盖（与 pixel/glass 皮肤同款做法）；直角形状 */
+    .toc-slider-widget {
+        --toc-marker-bg: transparent;
+        --toc-marker-ring: rgba(0, 0, 0, 0.45);
+        --toc-marked-color: #000;
+
+        .toc-marker {
+            border-radius: 0;
+        }
+        .toc-nav li.toc-marked > a {
+            font-weight: 700;
+        }
+    }
+
+    /* 搜索表单：原作 field 底色纪律 */
+    .search-form input,
+    .search-form button {
+        border-radius: 0;
+    }
+
+    /* 分页：直角描边（原作 .pagination = bg-surface + shadow-ring） */
+    .pagination {
+        overflow: hidden;
+        a,
+        span {
+            border-radius: 0;
+        }
+    }
+
+    /* 返回顶部/灯箱工具钮等圆形控件 → 直角 */
+    #back-to-top,
+    .article-content .mermaid-toolbar button {
+        border-radius: 0;
+        border: 1px solid #e8e8e8;
+    }
+
+    /* 风格切换器：原作按钮语言——直角描边、hover 纸灰、active 反相为黑底白字 */
+    .style-switcher {
+        button {
+            border-radius: 0;
+            border: 1px solid #e8e8e8;
+            background: #fff;
+            color: #383838;
+            font-family: var(--article-font-family);
+            transition: background-color 0.15s ease-out, color 0.15s ease-out,
+                border-color 0.15s ease-out;
+
+            &[aria-checked="true"] {
+                background: #000;
+                border-color: #000;
+                color: #fff;
+            }
+        }
+    }
+    @media (hover: hover) {
+        .style-switcher button:hover {
+            background: #f5f5f5;
+            color: #000;
+        }
+        .style-switcher button[aria-checked="true"]:hover {
+            background: #383838;
+            border-color: #383838;
+            color: #fff;
+        }
+    }
+}
+
+/* ============================================================================
+ * 41. White 皮肤的 Mermaid 色盘（灰阶 + 直角，接第 35 节体系；深浅同值）
+ * ==========================================================================*/
+html[data-style="white"] {
+    --mmd-node-fill: #f5f5f5;
+    --mmd-node-stroke: #4a4a4a;
+    --mmd-node-text: #000;
+    --mmd-edge: #6e6e6e;
+    --mmd-edge-label-bg: #fff;
+    --mmd-cluster-fill: rgba(0, 0, 0, 0.04);
+    --mmd-radius: 0px;
+    --mmd-c1: #f5f5f5; --mmd-c1s: #000;
+    --mmd-c2: #fafafa; --mmd-c2s: #383838;
+    --mmd-c3: #f0f0f0; --mmd-c3s: #4a4a4a;
+    --mmd-c4: #e8e8e8; --mmd-c4s: #6e6e6e;
+    --mmd-c5: #f5f5f5; --mmd-c5s: #383838;
+    --mmd-c6: #f8f8f8; --mmd-c6s: #4a4a4a;
+    --mermaid-modal-bg: #fff;
+    --mermaid-modal-content-bg: #fff;
+    --mermaid-modal-btn-bg: #f5f5f5;
+    --mermaid-modal-btn-hover: #e8e8e8;
+    --mermaid-toolbar-btn-bg: #f5f5f5;
+    --mermaid-toolbar-btn-text: #383838;
+
+    .article-content .mermaid-wrapper {
+        border: 1px solid #e8e8e8;
+        background: #fff;
+    }
+}
+
+/* ============================================================================
+ * 42. White 皮肤的动效/打印回退
+ * ==========================================================================*/
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="white"] .site-name a::after {
+        animation: none;
+    }
+}
+@media print {
+    html[data-style="white"] {
+        --body-background: #fff;
+        --card-background: #fff;
+        --card-text-color-main: #000;
+        --card-text-color-secondary: #333;
+        --card-text-color-tertiary: #555;
+        /* mermaid 灰盘打印值（深色 tonal 打印会糊） */
+        --mmd-node-fill: #f5f5f5;
+        --mmd-node-stroke: #666;
+        --mmd-node-text: #000;
+        --mmd-edge: #777;
+        --mmd-edge-label-bg: #fff;
+        --mmd-cluster-fill: rgba(0, 0, 0, 0.05);
+        --mmd-c1: #f5f5f5; --mmd-c1s: #666;
+        --mmd-c2: #f5f5f5; --mmd-c2s: #666;
+        --mmd-c3: #f5f5f5; --mmd-c3s: #666;
+        --mmd-c4: #f5f5f5; --mmd-c4s: #666;
+        --mmd-c5: #f5f5f5; --mmd-c5s: #666;
+        --mmd-c6: #f5f5f5; --mmd-c6s: #666;
+
+        .site-name a::after {
+            display: none;
+        }
+        .site-brand-line {
+            background: #000;
+        }
+    }
+}
+
+/* ============================================================================
+ * W43. 骨架重排：左栏 → omarchy 式 sticky 顶栏，主体单列，widget 区斜马分区
+ *      原作语言：h-14(56px) 顶栏 + max-w-6xl(1152px) 内芯 + 1px 发丝底边 +
+ *      毛玻璃白底(92%) + 导航链接 hover 纸灰底 + 右侧控件 ml-auto
+ * ==========================================================================*/
+html[data-style="white"] {
+    --white-nav-h: 5.6rem;
+    --white-maxw: 115.2rem;
+    --white-gutter: 2.4rem;
+
+    /* 锚点跳转避开 sticky 顶栏（原作 [id]{scroll-margin-top:var(--nav-h)}） */
+    [id] {
+        scroll-margin-top: calc(var(--white-nav-h) + 2.4rem);
+    }
+
+    /* ---- 容器：换行流式，顶栏独占整行 ---- */
+    .container.main-container {
+        display: flex;
+        flex-wrap: wrap;
+        max-width: var(--white-maxw);
+        padding: 0 var(--white-gutter);
+        gap: 0;
+        padding-top: 0;
+    }
+
+    /* ---- 顶栏 ---- */
+    .left-sidebar {
+        order: 0;
+        width: 100%;
+        max-width: none;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        flex-direction: row;
+        align-items: center;
+        gap: 1.2rem;
+        height: var(--white-nav-h);
+        margin-bottom: 0;
+        background: rgba(255, 255, 255, 0.92);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid #e8e8e8;
+        box-shadow: none;
+        --sidebar-avatar-size: 3.2rem;
+    }
+    .left-sidebar header {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        margin: 0;
+        padding: 0;
+    }
+    .left-sidebar .site-avatar {
+        margin: 0;
+        flex-shrink: 0;
+    }
+    .left-sidebar .site-avatar .emoji {
+        display: none; /* 顶栏极简：徽章让位（内容都在，仅皮肤层隐藏） */
+    }
+    .left-sidebar .site-meta {
+        margin: 0;
+    }
+    .site-name {
+        font-size: 1.6rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin: 0;
+        white-space: nowrap;
+    }
+    .site-description {
+        display: none; /* 简介移到 hero（W45），顶栏只留站名 */
+    }
+
+    /* 社交图标：右侧控件区 */
+    .menu-social {
+        order: 3;
+        margin-left: auto;
+        gap: 0.4rem;
+        padding: 0;
+    }
+    .menu-social svg {
+        width: 1.8rem;
+        height: 1.8rem;
+        stroke: #383838;
+        transition: stroke 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        .menu-social a:hover svg { stroke: #000; }
+    }
+
+    /* 主导航：横排、去卡片底 */
+    #main-menu {
+        order: 1;
+        display: none; /* 桌面由 media 打开；移动端保持主题抽屉逻辑 */
+        flex-grow: 1;
+        background: none;
+        box-shadow: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        gap: 0;
+    }
+    #main-menu > li {
+        margin: 0;
+    }
+    #main-menu > li > a {
+        display: block;
+        padding: 0.8rem 1.2rem;
+        font-size: 1.4rem;
+        color: #383838;
+        transition: background-color 0.15s ease-out, color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        #main-menu > li > a:hover {
+            background: #f5f5f5;
+            color: #000;
+        }
+    }
+    #main-menu > li.active > a {
+        color: #000;
+        font-weight: 700;
+    }
+
+    /* 底部控件区（暗色开关 + 风格切换器所在）：菜单尾部靠右 */
+    .menu-bottom-section {
+        margin-left: auto;
+        padding: 0;
+    }
+    .menu-bottom-section ol {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.8rem;
+    }
+    .menu-bottom-section li a,
+    #dark-mode-toggle {
+        padding: 0.6rem 0.8rem;
+        font-size: 1.3rem;
+    }
+    .style-switcher {
+        margin: 0;
+        gap: 0.4rem;
+    }
+    .style-switcher-label {
+        display: none; /* 顶栏空间宝贵：按钮文案已自明 */
+    }
+    .style-switcher button {
+        padding: 0.3rem 1rem;
+        font-size: 1.2rem;
+    }
+
+    /* ---- 主列：整行（首页等）；文章页与 TOC 同排（见下）---- */
+    main.main {
+        order: 1;
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: 100%;
+        gap: 4.8rem;
+        padding-top: 4.8rem;
+    }
+
+    /* ---- 右栏：默认 = 首页"站点分区"（整行网格 + 斜马底）---- */
+    .right-sidebar {
+        order: 2;
+        position: static;
+        width: 100%;
+        max-width: none;
+        margin: 6.4rem calc(var(--white-gutter) * -1) 0;
+        padding: 4.8rem var(--white-gutter);
+        background: #f5f5f5;
+        border-top: 1px solid #e8e8e8;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.6rem;
+        align-items: start;
+    }
+    .right-sidebar .widget {
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        padding: 2rem;
+        gap: 1.2rem;
+    }
+    .right-sidebar .widget-title {
+        font-size: 1.5rem;
+    }
+
+    /* ---- 文章页：主列 + TOC 右栏同排 ---- */
+    .article-page main.main {
+        flex: 1 1 40rem;
+        padding-top: 3.2rem;
+    }
+    .article-page .right-sidebar {
+        order: 2;
+        flex: 0 0 26rem;
+        width: 26rem;
+        margin: 3.2rem 0 0 4rem;
+        padding: 0;
+        background: none;
+        border-top: 0;
+        display: block;
+        position: sticky;
+        top: calc(var(--white-nav-h) + 2.4rem);
+        align-self: flex-start;
+    }
+    .article-page .right-sidebar .widget {
+        border: 1px solid #e8e8e8;
+        background: #fff;
+        padding: 1.6rem;
+    }
+
+    /* ---- 移动端（<768px）：抽屉面板 omarchy 化 ---- */
+    @media (max-width: 767px) {
+        #main-menu {
+            margin: 0 calc(var(--white-gutter) * -1);
+            padding: 0.8rem var(--white-gutter) 1.6rem;
+            background: rgba(255, 255, 255, 0.96);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e8e8e8;
+            box-shadow: none;
+            flex-direction: column;
+            gap: 0;
+        }
+        #main-menu > li > a {
+            padding: 1.2rem 0.4rem;
+            font-size: 1.5rem;
+        }
+        .menu-bottom-section {
+            margin-left: 0;
+            border-top: 1px solid #e8e8e8;
+            padding-top: 1.2rem;
+        }
+        .style-switcher-label {
+            display: inline;
+        }
+        .right-sidebar {
+            grid-template-columns: 1fr;
+        }
+        .article-page .right-sidebar {
+            flex-basis: 100%;
+            width: 100%;
+            margin: 3.2rem 0 0;
+            position: static;
+        }
+    }
+
+    /* ≥768px：顶栏菜单横排显示 */
+    @media (min-width: 768px) {
+        #main-menu {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+        }
+    }
+}
+
+/* 顶栏品牌条：与顶栏发丝底边同色系，不再抢戏（原 4px 纯黑保留） */
+html[data-style="white"] .site-brand-line {
+    z-index: 1003;
+}
+
+/* ============================================================================
+ * W43.1 顶栏收紧补丁：单行不换行 + 暗色开关去文字 + 中屏社交让位
+ * ==========================================================================*/
+html[data-style="white"] {
+    .left-sidebar {
+        height: var(--white-nav-h);
+        flex-wrap: nowrap;
+        overflow: visible;
+    }
+    .left-sidebar header {
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        min-width: 0;
+    }
+    .site-name {
+        font-size: 1.5rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* 站名光标在顶栏里太占位：收窄 */
+    .site-name a::after {
+        width: 0.35em;
+        height: 0.85em;
+    }
+
+    #main-menu {
+        flex-wrap: nowrap;
+        min-width: 0;
+    }
+    #main-menu > li {
+        flex-shrink: 0;
+    }
+    #main-menu > li > a {
+        padding: 0.6rem 1rem;
+        font-size: 1.3rem;
+        white-space: nowrap;
+    }
+
+    /* 暗色开关：只留图标，"暗色模式"文字隐藏（原作顶栏只有 glyph 按钮） */
+    #dark-mode-toggle {
+        margin-top: 0;
+    }
+    #dark-mode-toggle svg {
+        width: 2.2rem;
+        height: 2.2rem;
+    }
+    #dark-mode-toggle span {
+        display: none;
+    }
+
+    /* 切换器：单行小按钮 */
+    .style-switcher {
+        flex-wrap: nowrap;
+        margin: 0;
+    }
+    .style-switcher button {
+        padding: 0.2rem 0.9rem;
+        font-size: 1.2rem;
+        line-height: 1.5;
+        white-space: nowrap;
+    }
+
+    /* 社交图标更紧凑 */
+    .menu-social {
+        flex-shrink: 0;
+        gap: 0.2rem;
+    }
+    .menu-social svg {
+        width: 1.7rem;
+        height: 1.7rem;
+    }
+
+    /* 768-1023px：社交图标让位（原作 md 以下也收 nav） */
+    @media (max-width: 1023px) {
+        .menu-social {
+            display: none;
+        }
+        #main-menu > li:not(.menu-bottom-section) > a {
+            padding: 0.6rem 0.7rem;
+        }
+    }
+}
+
+/* ============================================================================
+ * W43.2 顶栏 id 级补丁：主题 "#main-menu,... ol{flex-direction:column}" 等
+ *       id 级规则必须用同层级选择器压制（类级压不过 id）
+ * ==========================================================================*/
+html[data-style="white"] {
+    .left-sidebar header,
+    .sidebar header {
+        flex-direction: row;
+        gap: 1.2rem;
+        margin: 0;
+        padding: 0;
+    }
+    .sidebar header .site-meta {
+        margin: 0;
+    }
+
+    /* 底部控件区：横排、去掉 column 大间距 */
+    #main-menu li.menu-bottom-section {
+        margin-top: 0;
+        margin-left: auto;
+    }
+    #main-menu li.menu-bottom-section ol {
+        flex-direction: row;
+        align-items: center;
+        gap: 1rem;
+    }
+    #main-menu {
+        gap: 0.4rem;
+    }
+
+    /* 切换器宽度由内容决定，不再撑满 */
+    .style-switcher {
+        width: auto;
+    }
+}
+@media (min-width: 1280px) {
+    html[data-style="white"] #main-menu,
+    html[data-style="white"] #main-menu li.menu-bottom-section ol {
+        gap: 0.4rem;
+    }
+    html[data-style="white"] #main-menu li.menu-bottom-section ol {
+        gap: 1rem;
+    }
+}
+
+/* ============================================================================
+ * W43.3 菜单链接宽度：主题 .menu li a 为侧栏布局设了 width:100%，
+ *       顶栏横排必须还原为内容宽（这就是 li 撑到 825px 溢出屏幕的根因）
+ * ==========================================================================*/
+html[data-style="white"] {
+    #main-menu {
+        align-items: center;
+    }
+    #main-menu > li {
+        width: auto;
+        flex-shrink: 0;
+    }
+    #main-menu > li > a {
+        width: auto;
+    }
+}
+
+/* ============================================================================
+ * W44. 首页 hero + 精选横向轮（layouts/_partials/white/hero.html）
+ *      DOM 常驻，非 white 皮肤全部隐藏；white 皮肤下复刻原作 hero 语言：
+ *      chip 胶囊（直角版）→ 像素字标 → 大标题+光标 → 副标 → 双 CTA，
+ *      满屏高居中；下方 #f5f5f5 轮播区（16/9 卡 + 底部黑渐变题注 + 拖拽进度条）
+ * ==========================================================================*/
+
+/* ---- 其他皮肤：新模板 DOM 一律隐藏（叠加式，零影响） ---- */
+.white-hero,
+.white-rail {
+    display: none;
+}
+
+html[data-style="white"] {
+    /* ---- hero ---- */
+    .white-hero {
+        display: flex;
+        min-height: #{"calc(88svh - var(--white-nav-h))"};
+        align-items: center;
+        justify-content: center;
+        padding: 6.4rem 0 7.2rem;
+        border-bottom: 1px solid #e8e8e8;
+    }
+    .wh-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 2.8rem;
+        max-width: 76.8rem;
+        padding: 0 var(--white-gutter);
+    }
+
+    /* tagline chip：原作 border-brand/40 + bg-bg/60 + mono 13px */
+    .wh-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        border: 1px solid rgba(110, 110, 110, 0.4);
+        background: rgba(255, 255, 255, 0.6);
+        padding: 0.7rem 1.5rem;
+        font-family: var(--article-font-family);
+        font-size: 1.3rem;
+        line-height: 1.4;
+        color: #6e6e6e;
+        text-decoration: none;
+        transition: border-color 0.15s ease-out, color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        .wh-chip:hover {
+            border-color: #000;
+            color: #000;
+        }
+    }
+
+    /* 像素字标：rect 逐个绘制（inline animation-delay），hover 重绘 */
+    .wh-wordmark {
+        width: #{"min(34rem, 72vw)"};
+        height: auto;
+        display: block;
+    }
+    /* rect 点亮动画与斜波延迟统一由 W51 管理，此处仅保留 keyframes */
+    @keyframes wh-px-in {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+
+    /* 大标题 + 终端光标（打字机由 JS 驱动） */
+    .wh-title {
+        font-family: var(--w-font-family);
+        font-size: 2.6rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        margin: 0;
+        line-height: 1.2;
+        min-height: 3.2rem;
+        color: #000;
+    }
+    .wh-caret {
+        display: inline-block;
+        width: 0.32em;
+        height: 1.05em;
+        margin-left: 0.12em;
+        background: #000;
+        vertical-align: -0.12em;
+        animation: white-caret 1.1s step-end infinite;
+    }
+
+    .wh-sub {
+        font-family: var(--article-font-family);
+        font-size: 1.5rem;
+        line-height: 1.65;
+        color: #383838;
+        margin: 0;
+        max-width: 56rem;
+        text-wrap: pretty;
+    }
+
+    /* 双 CTA：实心黑 + 描边（原作 install 按钮语言） */
+    .wh-ctas {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.2rem;
+        margin-top: 0.8rem;
+    }
+    .wh-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem 2.4rem;
+        border-radius: 0;
+        font-family: var(--article-font-family);
+        font-size: 1.4rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition: background-color 0.15s ease-out, border-color 0.15s ease-out,
+            color 0.15s ease-out;
+    }
+    .wh-btn-solid {
+        background: #000;
+        color: #fff;
+        border: 1px solid #000;
+    }
+    .wh-btn-line {
+        background: transparent;
+        color: #000;
+        border: 1px solid #e8e8e8;
+    }
+    @media (hover: hover) {
+        .wh-btn-solid:hover { background: #383838; border-color: #383838; }
+        .wh-btn-line:hover { border-color: #000; }
+    }
+
+    /* ---- 精选横向轮 ---- */
+    .white-rail {
+        display: block;
+        margin: 6.4rem calc(var(--white-gutter) * -1) 0;
+        padding: 4.8rem var(--white-gutter);
+        background: #f5f5f5;
+        border-top: 1px solid #e8e8e8;
+        border-bottom: 1px solid #e8e8e8;
+    }
+    .wh-rail-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1.6rem;
+        flex-wrap: wrap;
+    }
+    .wh-rail-title {
+        font-family: var(--w-font-family);
+        font-size: 2rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin: 0;
+        color: #000;
+    }
+    .wh-rail-more {
+        font-family: var(--article-font-family);
+        font-size: 1.4rem;
+        color: #383838;
+        text-decoration: underline;
+        text-decoration-color: silver;
+        text-underline-offset: 3px;
+        transition: text-decoration-color 0.15s ease-out, color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        .wh-rail-more:hover { text-decoration-color: #000; color: #000; }
+    }
+
+    .wh-rail-scroll {
+        display: flex;
+        gap: 1.6rem;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        cursor: grab;
+        margin-top: 2.4rem;
+        padding-bottom: 0.8rem;
+        scrollbar-width: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .wh-rail-scroll::-webkit-scrollbar { display: none; }
+    .wh-rail-scroll.is-grabbing { cursor: grabbing; }
+
+    .wh-card {
+        flex: 0 0 #{"min(86vw, 42rem)"};
+        scroll-snap-align: center;
+        position: relative;
+        display: block;
+        aspect-ratio: 16 / 9;
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        overflow: hidden;
+        text-decoration: none;
+        transition: opacity 0.25s ease-out, filter 0.25s ease-out,
+            border-color 0.25s ease-out;
+    }
+    .wh-card figure {
+        margin: 0;
+        position: absolute;
+        inset: 0;
+    }
+    .wh-card img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        outline: 1px solid rgba(0, 0, 0, 0.1);
+        outline-offset: -1px;
+    }
+    .wh-card figcaption {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        padding: 4.8rem 2rem 1.8rem;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+    .wh-card-title {
+        font-family: var(--w-font-family);
+        font-size: 1.6rem;
+        font-weight: 500;
+        color: #fff;
+        line-height: 1.35;
+        display: block;
+    }
+    .wh-card-meta {
+        font-family: var(--article-font-family);
+        font-size: 1.3rem;
+        color: rgba(255, 255, 255, 0.72);
+    }
+    /* 无图卡：纯文变体（渐变换纸色，文字换黑） */
+    .wh-card:not(:has(img)) figcaption {
+        background: none;
+        justify-content: flex-end;
+        padding: 2rem;
+        inset: 0;
+    }
+    .wh-card:not(:has(img)) .wh-card-title { color: #000; }
+    .wh-card:not(:has(img)) .wh-card-meta { color: #4a4a4a; }
+
+    /* hover 聚焦卡：其余变暗（原作 rail 语言，JS 挂类，reduced-motion 不启用） */
+    .wh-card.is-dim {
+        opacity: 0.45;
+        filter: brightness(0.8);
+    }
+    .wh-card.is-active {
+        border-color: #000;
+    }
+
+    /* 轮播进度条：原作 watch rail（h-2 轨道 + 品牌色填充，可拖） */
+    .wh-rail-track {
+        height: 0.8rem;
+        background: rgba(0, 0, 0, 0.06);
+        margin-top: 1.6rem;
+        cursor: grab;
+    }
+    .wh-rail-fill {
+        height: 100%;
+        width: 0;
+        background: #6e6e6e;
+        transition: width 0.12s linear, background-color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        .wh-rail-fill:hover { background: #565656; }
+    }
+    .wh-rail-fill:active { background: #3c3c3c; cursor: grabbing; }
+}
+
+/* ---- W45. 滚动浮现（reveal）：hero 之后的内容块淡入上移 ---- */
+.wh-reveal {
+    opacity: 0;
+    transform: translateY(1.6rem);
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+}
+.wh-reveal.wh-shown {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---- 降级：减少动效时全部静态呈现 ---- */
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="white"] .wh-wordmark rect,
+    html[data-style="white"] .wh-wordmark:hover rect {
+        animation: none;
+        opacity: 1;
+    }
+    html[data-style="white"] .wh-caret {
+        animation: none;
+    }
+    .wh-reveal {
+        transition: none;
+        opacity: 1;
+        transform: none;
+    }
+    .wh-card {
+        transition: none;
+    }
+}
+
+/* ============================================================================
+ * W46. 页面深度打磨：文章页头尾 / 搜索 / 归档 / links / footer / 分页 / TOC
+ *      统一原作语言：发丝线卡片、等宽小字 meta、Geist 标题、hover 纸灰、
+ *      active 反相黑底白字；首页右栏 featured widget 隐藏（轮播已替代，
+ *      其他皮肤不受影响）
+ * ==========================================================================*/
+html[data-style="white"] {
+    /* ---- 首页右栏精选 widget：white 下由轮播接管 ---- */
+    .right-sidebar .widget.featured {
+        display: none;
+    }
+
+    /* ---- 文章页头部 ---- */
+    .article-page {
+        .main-article .article-title {
+            font-size: 2.6rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.25;
+            a { text-decoration: none; }
+        }
+        .main-article .article-subtitle {
+            font-size: 1.6rem;
+            margin-top: 0.8rem;
+        }
+        .article-header .article-details {
+            padding: 2.4rem 2.4rem 2rem;
+            gap: 1rem;
+        }
+        /* 元信息行：mono 小字 + 发丝下边 */
+        .article-header .article-footer,
+        .article-header footer.article-meta {
+            border-top: 0;
+        }
+        .article-meta {
+            font-size: 1.3rem;
+            color: #4a4a4a;
+        }
+        /* 封面图与正文之间发丝分隔 */
+        .article-image {
+            border-bottom: 1px solid #e8e8e8;
+        }
+    }
+
+    /* ---- 文章页尾部（标签/分享/统计） ---- */
+    .article-page .article-footer {
+        margin: 0 2.4rem;
+        padding: 1.8rem 0 0.8rem;
+        border-top: 1px solid #e8e8e8;
+        background: transparent;
+
+        section .article-meta {
+            font-size: 1.3rem;
+        }
+    }
+
+    /* ---- 相关文章（主题 related） ---- */
+    .related-content .widget-title,
+    section.related h2 {
+        font-family: var(--w-font-family);
+    }
+
+    /* ---- 搜索页 ---- */
+    .search-form input {
+        background: #e8e8e8;
+        box-shadow: none;
+        border: 1px solid #e8e8e8;
+        color: #000;
+        font-family: var(--article-font-family);
+        font-size: 1.5rem;
+        /* 保留主题 padding 结构（40px 20px 20px），只换色不换形 */
+        padding: 4rem 2rem 2rem;
+        transition: border-color 0.15s ease-out;
+        &:focus {
+            outline: none;
+            border-color: #000;
+            background: #fff;
+        }
+        &::placeholder {
+            color: #4a4a4a;
+        }
+    }
+    .search-result--title {
+        font-family: var(--w-font-family);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #000;
+    }
+    /* 搜索结果紧凑卡：发丝描边 + hover 纸灰 */
+    .article-list--compact article {
+        border: 1px solid #e8e8e8;
+        border-radius: 0;
+        background: #fff;
+        padding: 1.4rem 1.6rem;
+        transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+    }
+    .article-list--compact article:hover {
+        border-color: #000;
+        background: #fff;
+        transform: none;
+        box-shadow: none;
+    }
+    .article-list--compact article .article-title {
+        font-family: var(--w-font-family);
+        font-size: 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+    .article-list--compact article .article-details {
+        gap: 0.3rem;
+    }
+
+    /* ---- 归档页 ---- */
+    .archives-group {
+        border-radius: 0;
+        background: #fff;
+        padding: 0.4rem 2.4rem 2rem;
+    }
+    .archives-date {
+        font-family: var(--w-font-family);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #000;
+        border-bottom: 1px solid #e8e8e8;
+        padding-bottom: 0.8rem;
+    }
+    .archives-item {
+        border-radius: 0;
+        transition: background-color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        .archives-item:hover {
+            background: #f5f5f5;
+        }
+    }
+    .archives-item .article-title {
+        font-size: 1.5rem;
+        font-weight: 500;
+    }
+    .archives-item time,
+    .archives-item .article-time {
+        font-family: var(--article-font-family);
+        font-size: 1.3rem;
+        color: #4a4a4a;
+    }
+
+    /* ---- links 页（第 27 节卡片双链接的 white 变体） ---- */
+    .article-content.has-links .article-list--compact.links article {
+        border: 1px solid #e8e8e8;
+    }
+
+    /* ---- 分页：直角 + active 反相 ---- */
+    .pagination {
+        border-radius: 0;
+        box-shadow: none;
+        border: 1px solid #e8e8e8;
+        background: #fff;
+
+        li a,
+        li span {
+            border-radius: 0;
+            font-family: var(--article-font-family);
+            color: #383838;
+            transition: background-color 0.15s ease-out, color 0.15s ease-out;
+        }
+        li.active a,
+        li.active span,
+        a[aria-current="true"] {
+            background: #000;
+            color: #fff;
+        }
+    }
+    @media (hover: hover) {
+        .pagination li a:hover {
+            background: #f5f5f5;
+            color: #000;
+        }
+        .pagination li.active a:hover { background: #000; color: #fff; }
+    }
+
+    /* ---- 文章页 TOC 文字列表：mono 小字 + 当前节黑 ---- */
+    .widget--toc {
+        font-family: var(--article-font-family);
+        font-size: 1.3rem;
+        line-height: 1.6;
+
+        nav a {
+            color: #383838;
+            transition: color 0.15s ease-out;
+        }
+        nav a:hover { color: #000; }
+        nav .active > a,
+        nav li.active > a {
+            color: #000;
+            font-weight: 700;
+        }
+    }
+
+    /* ---- 站点页脚：发丝顶边 + mono 小字 ---- */
+    footer.site-footer {
+        margin-top: 6.4rem;
+        padding: 2.4rem 0 3.2rem;
+        border-top: 1px solid #e8e8e8;
+        background: transparent;
+        font-family: var(--article-font-family);
+        font-size: 1.3rem;
+        color: #4a4a4a;
+
+        a {
+            color: #383838;
+            text-decoration: underline;
+            text-decoration-color: silver;
+            text-underline-offset: 3px;
+        }
+        @media (hover: hover) {
+            a:hover { color: #000; text-decoration-color: #000; }
+        }
+        .footer-copyright,
+        p {
+            color: #4a4a4a;
+        }
+    }
+    .busuanzi {
+        font-family: var(--article-font-family);
+        font-size: 1.3rem;
+        color: #4a4a4a;
+    }
+
+    /* ---- 404 ---- */
+    .error-404 {
+        font-family: var(--article-font-family);
+    }
+
+    /* ---- 分类/标签归档页头部 chip 已走 W40 chip 规则，此处补页面标题 ---- */
+    .main > header .term-name,
+    .page-main header h1 {
+        font-family: var(--w-font-family);
+        letter-spacing: -0.02em;
+    }
+}
+
+/* ============================================================================
+ * W47. 质感收尾：focus-visible 黑描边（原作 outline-ring 语言）、回顶按钮、
+ *      Mermaid 模态直角、打印隐藏 hero/轮播（内容在列表区已有）
+ * ==========================================================================*/
+html[data-style="white"] {
+    :focus-visible {
+        outline: 2px solid #000;
+        outline-offset: 2px;
+    }
+
+    #back-to-top {
+        background: #fff;
+        color: #383838;
+        box-shadow: var(--shadow-l1);
+        transition: color 0.15s ease-out, border-color 0.15s ease-out;
+    }
+    @media (hover: hover) {
+        #back-to-top:hover {
+            border-color: #000;
+            color: #000;
+        }
+    }
+
+    /* Mermaid 模态与工具条：直角 + 发丝 */
+    .mermaid-modal,
+    .mermaid-modal .mermaid-modal-content,
+    .mermaid-toolbar,
+    .mermaid-toolbar button {
+        border-radius: 0;
+    }
+    .mermaid-toolbar button {
+        border: 1px solid #e8e8e8;
+        background: #f5f5f5;
+        color: #383838;
+    }
+    @media (hover: hover) {
+        .mermaid-toolbar button:hover {
+            border-color: #000;
+            color: #000;
+        }
+    }
+}
+
+@media print {
+    html[data-style="white"] {
+        .white-hero,
+        .white-rail {
+            display: none !important;
+        }
+        .wh-reveal {
+            opacity: 1 !important;
+            transform: none !important;
+        }
+    }
+}
+
+/* ============================================================================
+ * W48. 品牌渐变残留清扫：第 16 节头像装饰渐变条、头像 accent 描边环
+ *      （高特异性路径 .sidebar header .site-avatar img 必须同路径覆盖）
+ * ==========================================================================*/
+html[data-style="white"] {
+    .sidebar header::before {
+        display: none; /* 头像上方 48px 渐变装饰条：单色世界不需要 */
+    }
+    .sidebar header .site-avatar img {
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .sidebar header .site-avatar .site-logo {
+        border-radius: 0;
+        box-shadow: none;
+    }
+    /* 阅读进度条填充：彻底去渐变与圆角（防深色态 token 残留） */
+    .reading-progress-track .reading-progress-bar {
+        background: #000;
+        border-radius: 0;
+    }
+}
+
+/* ============================================================================
+ * W49. 持续动效轮（2026-12-03 用户反馈四条）：
+ *   ① 精选轮左右导航按钮（原作 watch header 右侧按钮语言）
+ *   ② hero 像素场背景 canvas（--t-field 色阶呼吸 + 彗星拖尾）+ 底色对齐
+ *      原作 hero background:var(--t-field-bg)
+ *   ③ 文章列表封面高度 20rem → 30rem（用户要求图片显示更多）
+ *   ④ 自主打磨：hero-rise stagger 入场（原作 90ms 步进）、顶栏滚动态描边
+ * ==========================================================================*/
+html[data-style="white"] {
+    /* ---- ② hero 像素场 ---- */
+    .white-hero {
+        background: #e8e8e8; /* 原作 hero = --t-field-bg（white 主题） */
+        position: relative;
+    }
+    .wh-field {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+    }
+    .wh-field canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    .wh-inner {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* ---- ④ hero-rise stagger 入场（原作 .55s cubic-bezier(.21,.47,.32,.98) + 90ms/级） ---- */
+    .wh-inner > * {
+        animation: wh-rise 0.55s cubic-bezier(0.21, 0.47, 0.32, 0.98) both;
+    }
+    .wh-inner > :nth-child(1) { animation-delay: 90ms; }
+    .wh-inner > :nth-child(2) { animation-delay: 180ms; }
+    .wh-inner > :nth-child(3) { animation-delay: 270ms; }
+    .wh-inner > :nth-child(4) { animation-delay: 360ms; }
+    .wh-inner > :nth-child(5) { animation-delay: 450ms; }
+    @keyframes wh-rise {
+        from { opacity: 0; transform: translateY(1.4rem); }
+        to   { opacity: 1; transform: none; }
+    }
+
+    /* chip 在灰底上保持半透白卡感（原作 bg-bg/60） */
+    .wh-chip {
+        background: rgba(255, 255, 255, 0.6);
+    }
+
+
+    /* ---- ③ 列表封面加高：显示更多内容（1536×940 原图 ~42% 高度裁切 → ~64%） ---- */
+    --article-image-height: 30rem;
+
+    /* ---- ④ 顶栏滚动态：越过头部后描边加重 + 轻投影（原作 nav-past-hero） ---- */
+    .left-sidebar[data-scrolled="1"] {
+        border-bottom-color: silver;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html[data-style="white"] .wh-inner > * {
+        animation: none;
+    }
+}
+
+/* ============================================================================
+ * W50. 切肤擦除转场（复刻原作 theme-split-wipe，2026-12-03 v4）
+ *      取证：@property --theme-wipe + ::view-transition-old(root) 用 100deg
+ *      linear-gradient 遮罩，中央透明带随 --theme-wipe 0→80% 展开，
+ *      0.2s cubic-bezier(.7,0,1,1)，新快照垫底（z-index:0）无动画。
+ *      ⚠️ view-transition 伪元素树在全局层，无法按 data-style 限定作用域——
+ *      与原作一致：所有皮肤切换都走此转场（footer 开关 JS 负责触发与降级）。
+ * ==========================================================================*/
+@property --theme-wipe {
+    syntax: "<length-percentage>";
+    inherits: false;
+    initial-value: 0;
+}
+@keyframes theme-split-wipe {
+    0%  { --theme-wipe: 0px; }
+    100% { --theme-wipe: 80%; }
+}
+::view-transition-image-pair(root) {
+    animation: none;
+}
+::view-transition-new(root) {
+    z-index: 0;
+    animation: none;
+    mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: 0.2s cubic-bezier(0.7, 0, 1, 1) both theme-split-wipe;
+    -webkit-mask-image: linear-gradient(100deg,
+        #000 0,
+        #000 calc(50% - var(--theme-wipe) + 1px),
+        rgba(0, 0, 0, 0) calc(50% - var(--theme-wipe) + 1px),
+        rgba(0, 0, 0, 0) calc(50% + var(--theme-wipe) - 1px),
+        #000 calc(50% + var(--theme-wipe) - 1px),
+        #000 100%);
+    mask-image: linear-gradient(100deg,
+        #000 0,
+        #000 calc(50% - var(--theme-wipe) + 1px),
+        rgba(0, 0, 0, 0) calc(50% - var(--theme-wipe) + 1px),
+        rgba(0, 0, 0, 0) calc(50% + var(--theme-wipe) - 1px),
+        #000 calc(50% + var(--theme-wipe) - 1px),
+        #000 100%);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+        mask-image: none;
+        -webkit-mask-image: none;
+    }
+}
+
+/* ============================================================================
+ * W51. 字标斜波重绘加强（原作 mark-draw / mark-draw-back 的像素波变体）
+ *      每个 rect 带 --d（对角线索引 x+y，0-15）：
+ *      加载 = 正向斜波点亮；hover = 正向斜波重绘；
+ *      移出 = JS 挂 .is-back 反向斜波再点亮一次（对应原作 mark-draw-back）
+ * ==========================================================================*/
+html[data-style="white"] {
+    .wh-wordmark rect {
+        fill: #000;
+        opacity: 0;
+        animation: wh-px-in 0.06s ease-out both;
+        animation-delay: calc(var(--d, 0) * 70ms);
+    }
+    @media (hover: hover) {
+        .wh-wordmark:hover rect {
+            animation: wh-px-in 0.5s ease-out both;
+            animation-delay: calc(var(--d, 0) * 35ms);
+        }
+        /* 移出后的反向斜波（JS 控制类） */
+        .wh-wordmark.is-back rect {
+            animation: wh-px-in 0.45s ease-out both;
+            animation-delay: calc((15 - var(--d, 0)) * 30ms);
+        }
+    }
+}
+
+/* ============================================================================
+ * W52. 轮播导航按钮改浮动两侧（2026-12-03 用户要求"按钮放到文章两边"）
+ *      按钮脱离 header，absolute 于 wh-rail-body，垂直居中、压在卡片左右缘；
+ *      白底 + 发丝描边 + hairline 投影保证在深色封面上依然清晰
+ * ==========================================================================*/
+html[data-style="white"] {
+    .wh-rail-body {
+        position: relative;
+    }
+    .wh-rail-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 4rem;
+        height: 4rem;
+        padding: 0;
+        border: 1px solid #e8e8e8;
+        border-radius: 0;
+        background: rgba(255, 255, 255, 0.92);
+        color: #383838;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 10px -4px rgba(0, 0, 0, 0.1);
+        transition: border-color 0.15s ease-out, color 0.15s ease-out,
+            background-color 0.15s ease-out, opacity 0.15s ease-out;
+    }
+    .wh-rail-btn-prev { left: 0.8rem; }
+    .wh-rail-btn-next { right: 0.8rem; }
+    .wh-rail-btn svg {
+        width: 2rem;
+        height: 2rem;
+    }
+    @media (hover: hover) {
+        .wh-rail-btn:hover:not(:disabled) {
+            background: #fff;
+            border-color: #000;
+            color: #000;
+        }
+    }
+    .wh-rail-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+    /* 移动端：手指滑动更自然，按钮隐藏 */
+    @media (max-width: 767px) {
+        .wh-rail-btn {
+            display: none;
+        }
+    }
+}
+
+/* ============================================================================
+ * W53. 移动端抽屉修复（2026-12-03 用户实测 bug：汉堡按钮点了没反应）
+ *      根因两层：
+ *      ① 主题 JS 靠 #main-menu.show{display:flex}(1,1,0) 展开抽屉，
+ *         被 White 基座 display:none(1,1,1) 更高优先级压制 → 永远展不开；
+ *      ② 顶栏固定 height:5.6rem + nowrap，抽屉即便显示也会被压出容器外。
+ *      修复：补同元素 .show 规则；移动端顶栏转 wrap 流，抽屉整行展开。
+ * ==========================================================================*/
+html[data-style="white"] {
+    /* ① 抽屉展开态（JS 挂 .show）——必须与基座同元素且更高优先级 */
+    #main-menu.show {
+        display: flex;
+    }
+
+    /* ② 移动端：顶栏容器让位给抽屉 */
+    @media (max-width: 767px) {
+        .left-sidebar {
+            flex-wrap: wrap;
+            height: auto;
+            min-height: var(--white-nav-h);
+            align-content: flex-start;
+        }
+        /* 抽屉整行排在头像行下方（W43 的抽屉面板样式沿用） */
+        #main-menu {
+            order: 5;
+            flex-basis: 100%;
+            width: 100%;
+        }
+        /* 汉堡按钮点击区在顶栏右缘，垂直居中 */
+        .left-sidebar .hamburger {
+            margin-left: auto;
+            align-self: center;
+        }
+    }
+}

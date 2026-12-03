@@ -375,19 +375,57 @@ python3 scripts/cover_to_webp.py          # 实际执行
   六色、glass=统一半透白+iOS 发丝描边循环色；深色各有对应暗色调）。
   ⚠️ 时序图 actor 因 top/bottom 成对同父、nth 会错位，**故意不分色**（走通用单色）。
 
-### 9. 视觉风格皮肤（Pixel / Liquid Glass / 原样，`head/custom.html` + `footer/custom.html` + `custom.scss` 第 33/34/36 节）
+### 9. 视觉风格皮肤（Pixel / Liquid Glass / White / 原样，`head/custom.html` + `footer/custom.html` + `custom.scss` 第 33/34/36/40-42 节）
 
-- **机制**：`<html data-style="pixel|glass">` × 既有 `data-scheme` 深浅色 = 6 种观感。
-  **默认策略（2026-12-02 调整）**：localStorage 从未存过 `colorStyle` 的新访客
-  默认 **Pixel**；显式选「默认」（存 `'default'`）才回到主题原样。三处协同：
+- **机制**：`<html data-style="pixel|glass|white">` × 既有 `data-scheme` 深浅色；
+  **默认策略（2026-12-03 调整，此前为 Pixel）**：localStorage 从未存过 `colorStyle`
+  的新访客默认 **White**（纸墨终端风，用户钦点门面）；显式选「默认」（存
+  `'default'`）才回到主题原样。三处协同：
   - `head/custom.html`：首屏绘制前读 `localStorage.colorStyle` 同步写 `data-style`，防闪烁；
-  - `footer/custom.html`：`.style-switcher` 三键胶囊（JS 会把它搬进侧栏
+    ⚠️ 默认值兜底（s===null 与 catch 分支）现为 `'white'`，改动只在这一个文件；
+  - `footer/custom.html`：`.style-switcher` 四键胶囊（JS 会把它搬进侧栏
     `.menu-bottom-section`，与暗色模式开关同区），点击写属性 + localStorage +
     广播 `document` 级 `styleChange` 事件；
   - `custom.scss` 第 33 节（Pixel/M3：Google 灰蓝 + 28px 大圆角 + 胶囊菜单 +
     去标题竖条 + M3 阴影）、第 34 节（Glass：光斑背景 `body::before` +
     半透明卡片 `backdrop-filter` + 高光内衬 `::after` + iOS 蓝）、
+    第 40 节（White：omarchy.org white 皮肤复刻，详见下方专条）、
     第 36 节（切换器 UI，注意玻璃风 active 态需更高优先级规则保住强调色底色）。
+- **White 皮肤专条（2026-12-03 起升级为独立主题级实现）**：
+  - **文件布局**：样式全部独立在 `assets/scss/white.scss`（W40-W48 章节），由
+    `custom.scss` 末尾 `@import "white.scss"` 引入（编译顺序靠后，同权重天然压过主题）；
+    模板层新增 `layouts/home.html`（overlay 主题 home + 插入 hero partial）与
+    `layouts/_partials/white/hero.html`（hero + 精选轮 + 交互 JS）。
+    ⚠️ 主题升级时需 diff 上游 home.html 变更（overlay 仅 20 行，风险低）。
+  - **布局骨架（W43 系列）**：左栏顶栏化——sticky 56px+（实测 ~101px 含内边距）、
+    毛玻璃白底 92%+blur、发丝底边、菜单横排（⚠️ 主题 `.menu li a` 有 width:100%
+    侧栏遗留，顶栏必须还原内容宽，否则 li 撑满溢出屏幕——W43.3 踩坑实录）；
+    右栏 = 首页站点分区（3 列白卡网格 + #f5f5f5 斜马底 + 负 margin 出血），
+    文章页右栏 = sticky TOC 卡；featured widget 在 white 首页隐藏（轮播接管）。
+  - **hero（W44）**：像素字标 "HAN"（3×5 像素字 SVG rect 逐个 45ms 延迟绘制 +
+    hover 重绘）、tagline chip、打字机标题（JS 65ms/字 + 1.1s step-end 光标）、
+    双 CTA（实心黑/描边）；精选轮 = 16/9 卡（helper/image 的 Resource.Resize
+    "640x webp"）+ 底部黑渐变题注 + hover 聚焦变暗 + 拖拽滚动 + 进度条（可反拖），
+    全部 JS 在 `data-style!=='white'` 时直接 return，reduced-motion 静态降级。
+  - **仅浅色**：`[data-scheme=dark]` 整套 token 原样重复；chroma 语法色用双属性
+    选择器压主题深色彩虹盘；W48 清扫品牌渐变残留（头像装饰条 ::before、
+    `.sidebar header .site-avatar img` 高特异性 accent 环——必须同路径覆盖）。
+  - **Sass 坑**：CSS `min(34rem,72vw)`/`min(86vw,42rem)` 混单位会被 Dart Sass
+    当 Sass 函数求值报 Incompatible units，必须 `#{}` 插值（W44 踩过，构建直接失败
+    且 --quiet 下无输出）。
+  - 联动：Mermaid 灰盘（W41）、目录胶囊元素级重写（W40.5，第 39 节元素自身声明
+    压祖先）、进度条 2px 纯黑、切换器直角 + active 黑底白字、reveal 兜底
+    （IO 未触发 2.6s 强制显形，防无头/异常环境内容永久隐形）、打印隐藏 hero/rail。
+  - ⚠️ 无头验证结论：token/measure/语法色全部 DOM 探针实测通过；hero 打字机/
+    reveal 需 setTimeout 3s+ 后读（立即读为时序误报）；深滚动截图空白帧限制依旧，
+    轮播视觉用「注入隐藏 hero 样式」变体上移首屏核对。
+  - **v3 增补（同日，W49）**：hero 像素场背景 canvas（field 色阶呼吸星粒+彗星，
+    rAF 带离屏/隐藏暂停，reduced-motion 静态单帧）、轮播左右导航按钮（两端
+    disabled）、列表封面 30rem、hero-rise stagger、顶栏滚动态描边
+    （`data-scrolled` 属性由 JS 维护，CSS 响应）。
+  - **v4 增补（同日，W50/W51）**：切肤擦除转场 theme-split-wipe（全局 view
+    transition，⚠️ 作用于所有皮肤切换且无头环境需幂等兜底，见 Changelog v4）；
+    字标斜波重绘（rect `--d`=x+y，加载/hover/leave 三态，mark-draw-back 变体）。
 - **皮肤纯 CSS 变量覆盖**，全部走主题 `:root`/`[data-scheme=dark]` 变量体系，
   不新增 DOM；新增风格=复制一个 `html[data-style=xxx]` 块即可。
 - **回退三件套**：第 30 节 reduced-motion（动画归零，FLIP 同样被压掉）、
@@ -430,6 +468,162 @@ python3 scripts/cover_to_webp.py          # 实际执行
   验证此类功能用 scrollTo 拦截 / 数值断言，别拿截图下结论。
 
 ## 修改记录（Changelog）
+
+### 2026-12-03 · White v5.1：修复移动端汉堡抽屉打不开（用户真机实测 bug）
+
+- **现象**：手机 White 皮肤点左上角汉堡按钮无任何反应。
+- **根因两层**（W43 顶栏化的回归）：
+  ① 主题 JS 展开抽屉靠 `#main-menu.show{display:flex}`（id 级 1,1,0），
+     被 White 基座 `html[data-style=white] #main-menu{display:none}`（1,1,1）
+     更高优先级压制——`.show` 永远展不开；
+  ② 即便展开展示，顶栏固定 `height:5.6rem + nowrap` 也会把抽屉压出容器。
+- **修复（W53）**：补 `html[data-style=white] #main-menu.show{display:flex}`
+  （同元素更高优先级）；移动端 media 内顶栏转 `flex-wrap:wrap + height:auto +
+  min-height:5.6rem`，抽屉 `order:5 + flex-basis:100%` 整行排在头像下方，
+  汉堡 `margin-left:auto` 靠右。桌面行为零改动。
+- **验证陷阱记录**：Edge headless `--window-size=390` 实际 innerWidth=492
+  （最小视口限制），截图右侧被缩放裁切造成"按钮消失"假象——排查时用
+  probe 读 `window.innerWidth` 与元素 rect，别信窄窗口截图；
+  用 500 宽视口复拍抽屉展开态正常（菜单四链 + 风格切换器 + 暗色开关全部可见）。
+  探针断言：click 前 display:none → 后 flex、.show 类挂上、menuH=259、
+  sidebar 高度自适应 304 ✓。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-03 · White 设为新访客默认皮肤
+
+- **用户拍板**（此前雪儿建议 + 权衡说明：灰阶高亮与仅浅色两个代价已知晓）。
+- **改动**：`head/custom.html` 引导脚本两处兜底值 `pixel → white`
+  （`s===null` 分支与 catch 分支），注释同步；其余三处（白名单、切换器、
+  皮肤 CSS）零改动。老访客已有 localStorage 记忆不受影响；默认只影响
+  展示层、不写入 localStorage（显式选择才被记住）。
+- **验证**：`_clear.html` 桩清空存储模拟新访客 → 探针 `style=white`、
+  hero display=flex、ls=null ✓；首访截图（字标全绘制 + 像素场 + 打字机终态）✓；
+  干净构建零警告；临时产物清理。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-03 · White 主题 v4.1：轮播导航按钮移至卡片两侧
+
+- **用户要求**：精选轮的左右按钮从 header 移到卡片区域两边。
+- **实现（W52）**：hero 模板新增 `.wh-rail-body`（relative）包裹层，两个
+  `.wh-rail-btn` 移入其中 absolute 浮动——prev left:8px / next right:8px、
+  top:50% 垂直居中、4rem 方形、白 92% 底 + 发丝描边 + hairline 投影（压在深色
+  封面上仍清晰）、disabled 0.35 保留；移动端（<768px）隐藏按钮（手指滑动更自然）。
+  header 回归「标题 + 查看全部」两件套。
+- ⚠️ 同步清理 W49 的 `.wh-rail-tools/.wh-rail-nav` 死规则并 grep 全项目确认
+  零残留（容器结构升级防孤儿选择器纪律）；JS 选择器 `.wh-rail-btn` 不变、
+  scrollBy/禁用逻辑原样复用。
+- **验证**：探针断言 prev x=8 / next 贴右缘 1056(1104-40-8) / 垂直居中 /
+  左端 disabled=true 全过；截图肉眼确认；smooth 滚动在无头下不推进属已知时序，
+  代码路径与上轮一致；干净构建零警告；临时产物清理。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-03 · White 主题 v4：切肤擦除转场（theme-split-wipe）+ 字标斜波重绘
+
+- **用户说"继续"**：落地 v3 报告里预留的两个原作彩蛋。
+- **W50 切肤擦除转场**（三次取证原作）：机制 = `@property --theme-wipe
+  <length-percentage>` 注册 + `::view-transition-old(root)` 挂 100deg
+  linear-gradient 遮罩（中央透明带随 --theme-wipe 0→80% 展开），
+  0.2s cubic-bezier(.7,0,1,1)；`::view-transition-new(root)` z-index:0 无动画垫底。
+  触发在 `footer/custom.html` 切换器 click/键盘（keydown 走 .click() 自动覆盖）：
+  `document.startViewTransition(apply)`。
+  ⚠️ **两个关键坑**：① view-transition 伪元素树在全局层，**无法按 data-style
+  限定作用域**——与原作一致所有皮肤切换都走此转场（已在 white.scss 注明）；
+  ② 无头 virtual-time 下转场管线不推进、update 回调被挂起（探针实测
+  data-style 不变）——真实浏览器无此问题，但仍加 **150ms 幂等补执行兜底**
+  （done 标志防重），保证任何环境状态切换永不丢失；修复后探针
+  white→pixel 全链路（dataset/事件/aria-checked/localStorage）通过。
+- **W51 字标斜波重绘**：33 个 rect 内联 `--d = x+y`（对角线索引 0-14），
+  加载 = 70ms/级正向斜波点亮（总时长 1.44s→0.98s）；hover = 35ms/级重绘；
+  移出 = JS 挂 `.is-back`（先摘类+回流重启）反向斜波再点亮一次
+  （对应原作 mark-draw-back）；reduced-motion 不挂类。
+  W44 旧字标 rect/hover 规则已删（只留 keyframes），防双规则打架。
+- **验证**：字标斜波加载完整绘制截图 ✓、--d 33/33 就位 ✓、startViewTransition
+  支持 ✓、切换器兜底探针 ✓、pixel 回归 ✓；干净构建零警告；临时产物清理。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-03 · White 主题 v3：像素场背景 + 轮播导航按钮 + 封面加高 + stagger 入场
+
+- **用户反馈四条**：① 精选轮加左右按钮；② 首页背景/文字参考 omarchy 增加持续变化
+  动画；③ 文章列表图片显示更多；④ 自主打磨。
+- **研究结论**（二次解剖 omarchy）：hero 背景 = `var(--t-field-bg)` + `--t-field-*`
+  六档色阶即背景像素调色板；`hero-rise` stagger（90ms/级，
+  cubic-bezier(.21,.47,.32,.98)）；watch 区 header 右侧方形按钮组；
+  `theme-split-wipe` 为切主题 view-transition（未复刻，见 TODO 候选）。
+- **W49 落地**（`white.scss` + `white/hero.html`）：
+  - **像素场 canvas**：81 列网格（cell=hero宽/81 夹 7-12px）随机 ~5.5% 星粒，
+    三色阶（#9c9c9c/#c3c3c3/#fff）sin 相位呼吸闪烁 + 低频彗星拖尾（暗头亮尾 4px）；
+    rAF 带 IO 离屏暂停 + visibilitychange 暂停 + resize 防抖重建 + DPR≤2；
+    reduced-motion 只画静态 t=0 帧；hero 底色对齐原作 #e8e8e8。
+  - **轮播按钮**：header 右侧「查看全部 → ‹ ›」方形描边按钮组，点击 scrollBy
+    一卡宽（卡宽+16），两端自动 disabled（opacity .35），hover 黑描边。
+  - **列表封面**：`--article-image-height` 20rem → **30rem**（仅 white 皮肤）。
+  - **hero-rise stagger**：`.wh-inner > *` 五级 90ms 步进入场；
+    **顶栏滚动态**：scrollY>40 时 `data-scrolled=1` → 底边转 silver + 轻投影
+    （原作 nav-past-hero 语言，JS 属性驱动非 class）。
+- **验证**：hero 像素场截图（星粒+绘制中字标）、轮播按钮（左端 disabled 正确置灰）、
+  封面加高、white×深色兜底像素场共存、pixel 回归零串扰；干净构建零警告；
+  临时产物清理。⚠️ 无头 virtual-time 下 CSS animation 时间线不完整推进，
+  字标 stagger 截图停在半绘制属时序，真浏览器完整。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-03 · White 主题独立化 v2：顶栏骨架 + hero 像素字标 + 精选轮 + 动效体系
+
+- **用户要求**：把 White 当独立小主题精做，允许改布局、可完全独立重写、先规划后执行、
+  不怕慢，并补充"模仿 omarchy 风格，可加入部分动画"。按 7 阶段规划执行。
+- **架构拆分**：White 实现从 custom.scss 第 40-42 节整体迁出为独立文件
+  `assets/scss/white.scss`（W40-W48），custom.scss 末尾 `@import "white.scss"`；
+  新增 `layouts/home.html` overlay 与 `layouts/_partials/white/hero.html`。
+- **W43 骨架**：左栏 → sticky 顶栏（毛玻璃 92% + blur + 发丝底边 + 横排菜单 +
+  右侧控件区），右栏 → 首页 3 列站点分区网格（#f5f5f5 斜马底出血）/ 文章页 sticky
+  TOC 卡；移动端抽屉 omarchy 化；中屏社交图标让位。
+  ⚠️ 踩坑：主题 `.menu li a{width:100%}` 让顶栏 li 全部撑成 825px 溢出屏幕，
+  且 `#main-menu` 系列是 id 级规则——类级压不过，必须 `html[data-style=white] #main-menu`
+  同层级选择器（W43.2/3 修复实录）。
+- **W44 hero**：像素字标 HAN（3×5 像素字 SVG，rect 逐个 45ms 延迟绘制 + hover 重绘）、
+  tagline chip、打字机标题（65ms/字）+ 1.1s step-end 终端光标、双 CTA；
+  精选轮 = helper/image Resource.Resize 640x webp 卡 + 黑渐变题注 + hover 聚焦变暗 +
+  pointer 拖拽 + 可反拖进度条（原作 watch rail）。
+- **W45/47 动效与质感**：滚动 reveal（IntersectionObserver + 2.6s 强制显形兜底）、
+  focus-visible 黑描边、回顶/分页/搜索/归档/links/footer 全页面深度打磨（W46）、
+  reduced-motion 与 print 全降级。
+- **W48 清扫**：深色态品牌渐变残留（头像上方 ::before 渐变条、accent 描边环）
+  高特异性同路径覆盖；搜索框 padding 回退主题结构只换色。
+- **⚠️ Sass 坑**：CSS `min(34rem,72vw)` 混单位被 Dart Sass 求值报
+  "Incompatible units: 'vw' and 'rem'"，构建直接失败且 --quiet 无输出——
+  必须 `#{"min(...)"}` 插值。
+- **验证矩阵**：white ×（首页 hero/轮播/站点分区/文章/搜索/归档）+ white×深色兜底 +
+  pixel/glass 回归截图全过；探针断言 featured 隐藏、hero display、语法色、
+  measure 768px、reveal 时序（3s 后读）、Geist 字体加载（document.fonts.check）；
+  干净构建零警告；临时产物清理。
+- 未提交：commit / push 由用户处理。
+
+### 2026-12-03 · White 皮肤：omarchy.org white 主题整套复刻（首个允许改布局的皮肤）
+
+- **来源**：用户指定 https://omarchy.org/ 的 `[data-theme=white]`，要求深度学习后
+  整套复刻、可切换、允许改布局（区别于以往仅叠加不动结构）。先抓原作 HTML/CSS
+  解剖（22 套主题 token 表、0 圆角纪律、body=mono + 标题=Geist、.prose 规格、
+  hairline elevation、square 列表符号、silver 选中等），再映射到本站。
+- **接入**：切换器第四键 `White`（`footer/custom.html`）+ head 引导白名单 +
+  Geist Variable fontsource CDN（仅该皮肤引用，浏览器按需下载）；localStorage
+  键与旧机制不变（`colorStyle='white'`）。
+- **实现**：`custom.scss` 第 40 节（token + 布局重排 + 组件）、41 节（Mermaid 灰盘）、
+  42 节（reduced-motion/打印回退）。要点：
+  - 纯灰阶 token 全套 + `--card-border-radius:0` + hairline 环形阴影；
+  - **仅浅色**（用户确认跟随原作）：`[data-scheme=dark]` 整套 token 原样重复，
+    chroma 深色彩虹语法盘用双属性选择器压回纸面灰阶；
+  - body 等宽：第 1 节 body 直写系统栈压过 `--base-font-family`，皮肤内
+    `html[data-style=white] body` 同元素覆盖（坑）；
+  - 头像直角：圆角真源是 `.sidebar header .site-avatar .site-logo`（(0,3,1) 高特异），
+    必须同路径覆盖；
+  - measure：原作 48rem=768px，本站 1rem=10px → 写 76.8rem（换算坑）；
+  - 目录胶囊变量在 `.toc-slider-widget` 元素级重写（第 39 节元素自身声明压祖先）。
+- **验证**：DOM 探针断言（white+light / white+dark / pixel 回归三组）：
+  bg=#fff、accent=#6e6e6e、radius=0、bodyFont="JetBrains Mono"、h2=Geist 600、
+  p max-width=768px/15px、chroma .k=#000/.s=#383838、blockquote 2px rgb(110,110,110)
+  无底、ul=square、切换器 active 黑底直角——全部命中；首页/文章页/代码+Mermaid
+  页截图肉眼复核；深色兜底与 pixel 回归截图确认无串扰；干净构建零警告。
+  Mermaid 探针 virtual-time 下 svgCount=0 属 JS 时序限制，截图目检灰盘已生效。
+- 未提交：commit / push 由用户处理。
 
 ### 2026-12-02 · 玻璃胶囊 v3.4：底色全透明
 

@@ -3,15 +3,18 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.20/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.20/700.css">
 
+{{/* 标题字体：Geist Variable（omarchy.org white 皮肤的西文无衬线；仅 data-style="white" 时才会被页面引用，浏览器按需下载） */}}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/css/index.min.css">
+
 {{/* ===== 视觉风格引导：首屏绘制前同步写入 <html data-style>，避免风格闪烁 ===== */}}
-{{/* 取值：pixel（谷歌 Pixel/Material 风，从未选过的新访客默认）| glass（苹果 Liquid Glass 风）| default（主题原样，显式选择后记住） */}}
+{{/* 取值：white（omarchy.org 纸墨终端风，强制浅色，从未选过的新访客默认，2026-12-03 起）| pixel（谷歌 Pixel/Material 风）| glass（苹果 Liquid Glass 风）| default（主题原样，显式选择后记住） */}}
 <script>
     (function () {
         try {
             var s = localStorage.getItem('colorStyle');
-            if (s === 'glass' || s === 'pixel') { document.documentElement.dataset.style = s; }
-            else if (s === null) { document.documentElement.dataset.style = 'pixel'; }
+            if (s === 'glass' || s === 'pixel' || s === 'white') { document.documentElement.dataset.style = s; }
+            else if (s === null) { document.documentElement.dataset.style = 'white'; }
             /* s === 'default'：显式选过「默认」，保持主题原样 */
-        } catch (e) { document.documentElement.dataset.style = 'pixel'; }
+        } catch (e) { document.documentElement.dataset.style = 'white'; }
     })();
 </script>
